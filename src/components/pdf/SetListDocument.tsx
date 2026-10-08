@@ -126,6 +126,12 @@ function formatearDuracion(seg: number): string {
 // Courier es monoespaciada con avance fijo de 0.6em en las fuentes estándar
 // de PDF, por lo que el ancho de carácter es simplemente 0.6 * fontSize.
 const ANCHO_CARACTER = FS.letra * 0.6;
+const ANCHO_CARACTER_ACORDE = FS.acordes * 0.6;
+
+// Ancho de columna disponible (las secciones se reparten en 1 o 2 columnas),
+// usado para no dejar que un acorde se posicione fuera del área visible.
+const ANCHO_CONTENIDO = 612 - 46 * 2; // LETTER menos el padding horizontal de la página
+const GAP_COLUMNAS = 14;
 
 // Estima cuántas líneas de Courier ocupa una sección (acordes + texto)
 function pesoSeccion(sec: Seccion): number {
@@ -148,31 +154,39 @@ function dividirEnColumnas(secciones: Seccion[]): [Seccion[], Seccion[]] {
 // ── Componente línea ─────────────────────────────────────────────────────────
 
 function LineaPDF({
-  linea, semitonos, tonalidad,
+  linea, semitonos, tonalidad, anchoColumna,
 }: {
   linea: { texto: string; acordes: { acorde: string; pos: number }[] };
   semitonos: number;
   tonalidad: string;
+  anchoColumna: number;
 }) {
   const tieneAcordes = linea.acordes.length > 0;
   return (
     <View>
       {tieneAcordes && (
         <View style={{ position: "relative", height: FS.acordes * 1.15 }}>
-          {linea.acordes.map((a, i) => (
-            <Text
-              key={i}
-              style={{
-                position: "absolute",
-                left: a.pos * ANCHO_CARACTER,
-                fontFamily: "Courier-Bold",
-                fontSize: FS.acordes,
-                color: "#3B82F6",
-              }}
-            >
-              {transponerAcorde(a.acorde, semitonos, tonalidad)}
-            </Text>
-          ))}
+          {linea.acordes.map((a, i) => {
+            const texto = transponerAcorde(a.acorde, semitonos, tonalidad);
+            // Evita que un acorde quede fuera del ancho real de la columna
+            // (puede ocurrir en líneas largas que se envuelven a dos renglones).
+            const limite = Math.max(anchoColumna - texto.length * ANCHO_CARACTER_ACORDE, 0);
+            const left = Math.min(a.pos * ANCHO_CARACTER, limite);
+            return (
+              <Text
+                key={i}
+                style={{
+                  position: "absolute",
+                  left,
+                  fontFamily: "Courier-Bold",
+                  fontSize: FS.acordes,
+                  color: "#3B82F6",
+                }}
+              >
+                {texto}
+              </Text>
+            );
+          })}
         </View>
       )}
       {linea.texto !== "" && <Text style={s.lineaTexto}>{linea.texto || " "}</Text>}
@@ -183,9 +197,9 @@ function LineaPDF({
 // ── Componente sección ───────────────────────────────────────────────────────
 
 function SeccionPDF({
-  seccion, semitonos, tonalidad,
+  seccion, semitonos, tonalidad, anchoColumna,
 }: {
-  seccion: Seccion; semitonos: number; tonalidad: string;
+  seccion: Seccion; semitonos: number; tonalidad: string; anchoColumna: number;
 }) {
   const etiqueta = ETIQUETAS_SECCION[seccion.tipo] ?? seccion.tipo.toUpperCase();
   const label = seccion.numero ? `${etiqueta} ${seccion.numero}` : etiqueta;
@@ -193,7 +207,7 @@ function SeccionPDF({
     <View style={s.seccionWrap} wrap={false}>
       <Text style={s.seccionLabel}>{label}</Text>
       {seccion.lineas.map((linea, i) => (
-        <LineaPDF key={i} linea={linea} semitonos={semitonos} tonalidad={tonalidad} />
+        <LineaPDF key={i} linea={linea} semitonos={semitonos} tonalidad={tonalidad} anchoColumna={anchoColumna} />
       ))}
     </View>
   );
@@ -217,6 +231,7 @@ function PaginaCancion({ csl, cancion }: { csl: CancionSetList; cancion: Cancion
 
   const [col1, col2] = dividirEnColumnas(version.secciones);
   const hayCol2 = col2.length > 0;
+  const anchoColumna = hayCol2 ? (ANCHO_CONTENIDO - GAP_COLUMNAS) / 2 : ANCHO_CONTENIDO;
 
   return (
     <Page size="LETTER" style={s.page}>
@@ -265,13 +280,13 @@ function PaginaCancion({ csl, cancion }: { csl: CancionSetList; cancion: Cancion
       <View style={s.columnasWrap}>
         <View style={s.columna}>
           {col1.map((sec) => (
-            <SeccionPDF key={sec.id} seccion={sec} semitonos={semitonos} tonalidad={version.tonalidad} />
+            <SeccionPDF key={sec.id} seccion={sec} semitonos={semitonos} tonalidad={version.tonalidad} anchoColumna={anchoColumna} />
           ))}
         </View>
         {hayCol2 && (
           <View style={s.columna}>
             {col2.map((sec) => (
-              <SeccionPDF key={sec.id} seccion={sec} semitonos={semitonos} tonalidad={version.tonalidad} />
+              <SeccionPDF key={sec.id} seccion={sec} semitonos={semitonos} tonalidad={version.tonalidad} anchoColumna={anchoColumna} />
             ))}
           </View>
         )}

@@ -1,0 +1,344 @@
+{
+  "id": "song-160",
+  "titulo": "Viene Un Rey",
+  "artista": "En Espíritu Y Verdad",
+  "autor": "",
+  "genero": "Adoración",
+  "idioma": "Español",
+  "favorita": false,
+  "activa": true,
+  "fecha_creacion": "2026-10-08T00:00:00Z",
+  "fecha_actualizacion": "2026-10-08T00:00:00Z",
+  "versions": [
+    {
+      "id": "song-160-v001",
+      "nombre": "Original",
+      "tonalidad": "E",
+      "bpm": 0,
+      "compas": "4/4",
+      "duracion_segundos": 0,
+      "es_original": true,
+      "secciones": [
+        {
+          "id": "s001",
+          "tipo": "intro",
+          "numero": null,
+          "lineas": [
+            {
+              "texto": "",
+              "acordes": [
+                {
+                  "acorde": "E",
+                  "pos": 0
+                },
+                {
+                  "acorde": "B",
+                  "pos": 3
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 5
+                },
+                {
+                  "acorde": "A",
+                  "pos": 9
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s002",
+          "tipo": "verso",
+          "numero": 1,
+          "lineas": [
+            {
+              "texto": "Viene un Rey a reinar sobre los suyos",
+              "acordes": [
+                {
+                  "acorde": "E",
+                  "pos": 0
+                },
+                {
+                  "acorde": "E",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "Viene aquel que mostrara su Gloria a las naciones",
+              "acordes": [
+                {
+                  "acorde": "E",
+                  "pos": 0
+                },
+                {
+                  "acorde": "A",
+                  "pos": 11
+                },
+                {
+                  "acorde": "E",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "Es el ser nunca creado su bondad es infinita",
+              "acordes": [
+                {
+                  "acorde": "B",
+                  "pos": 0
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 9
+                },
+                {
+                  "acorde": "G#m",
+                  "pos": 20
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "El es antes de principio quien se podrá comparar",
+              "acordes": [
+                {
+                  "acorde": "G#m",
+                  "pos": 0
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 10
+                },
+                {
+                  "acorde": "A",
+                  "pos": 19
+                },
+                {
+                  "acorde": "B",
+                  "pos": 29
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s003",
+          "tipo": "coro",
+          "numero": null,
+          "lineas": [
+            {
+              "texto": "//Para siempre reinara sobre un trono de esplendor",
+              "acordes": [
+                {
+                  "acorde": "E",
+                  "pos": 7
+                },
+                {
+                  "acorde": "A",
+                  "pos": 19
+                },
+                {
+                  "acorde": "B",
+                  "pos": 26
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "Su gobierno es tan glorioso que todos lo querrán",
+              "acordes": [
+                {
+                  "acorde": "A",
+                  "pos": 3
+                },
+                {
+                  "acorde": "G#m",
+                  "pos": 9
+                },
+                {
+                  "acorde": "A",
+                  "pos": 23
+                },
+                {
+                  "acorde": "B",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "Es el hijo de David su reino no tendrá fin",
+              "acordes": [
+                {
+                  "acorde": "E",
+                  "pos": 12
+                },
+                {
+                  "acorde": "A",
+                  "pos": 20
+                },
+                {
+                  "acorde": "B",
+                  "pos": 24
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "El ha sido enaltecido su nombre es Jesús//",
+              "acordes": [
+                {
+                  "acorde": "A",
+                  "pos": 6
+                },
+                {
+                  "acorde": "G#m",
+                  "pos": 16
+                },
+                {
+                  "acorde": "A",
+                  "pos": 21
+                },
+                {
+                  "acorde": "B",
+                  "pos": 29
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s004",
+          "tipo": "verso",
+          "numero": 2,
+          "lineas": [
+            {
+              "texto": "Viene un Rey a reinar sobre los suyos",
+              "acordes": [
+                {
+                  "acorde": "E",
+                  "pos": 0
+                },
+                {
+                  "acorde": "E",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "nacera en sus dias la justica",
+              "acordes": [
+                {
+                  "acorde": "C#m",
+                  "pos": 0
+                },
+                {
+                  "acorde": "A",
+                  "pos": 8
+                },
+                {
+                  "acorde": "E",
+                  "pos": 27
+                }
+              ]
+            },
+            {
+              "texto": "cubrira toda la tierra con luz y gozo llegara",
+              "acordes": [
+                {
+                  "acorde": "B",
+                  "pos": 0
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 13
+                },
+                {
+                  "acorde": "G#m",
+                  "pos": 19
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "y trasciende en las naciones todo ojo le vera",
+              "acordes": [
+                {
+                  "acorde": "G#m",
+                  "pos": 0
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 14
+                },
+                {
+                  "acorde": "A",
+                  "pos": 23
+                },
+                {
+                  "acorde": "B",
+                  "pos": 29
+                }
+              ]
+            },
+            {
+              "texto": "//Hosanna Hosanna",
+              "acordes": [
+                {
+                  "acorde": "A",
+                  "pos": 2
+                },
+                {
+                  "acorde": "B",
+                  "pos": 8
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 10
+                },
+                {
+                  "acorde": "A",
+                  "pos": 15
+                }
+              ]
+            },
+            {
+              "texto": "Hosanna al hijo de David//",
+              "acordes": [
+                {
+                  "acorde": "A",
+                  "pos": 0
+                },
+                {
+                  "acorde": "B",
+                  "pos": 6
+                },
+                {
+                  "acorde": "C#m",
+                  "pos": 11
+                },
+                {
+                  "acorde": "A",
+                  "pos": 23
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@
   "favorita": false,
   "activa": true,
   "fecha_creacion": "2024-06-01T00:00:00Z",
-  "fecha_actualizacion": "2024-06-01T00:00:00Z",
+  "fecha_actualizacion": "2026-11-26T00:00:00Z",
   "versions": [
     {
       "id": "song-005-v001",
@@ -22,37 +22,10 @@
         {
           "id": "s001",
           "tipo": "verso",
-          "numero": null,
+          "numero": 1,
           "lineas": [
             {
-              "texto": "Que toda la creación",
-              "acordes": []
-            },
-            {
-              "texto": "Alabe a Dios",
-              "acordes": []
-            },
-            {
-              "texto": "Alabe a Dios",
-              "acordes": []
-            },
-            {
-              "texto": "CORO",
-              "acordes": []
-            }
-          ]
-        },
-        {
-          "id": "s002",
-          "tipo": "outro",
-          "numero": null,
-          "lineas": [
-            {
-              "texto": "VERSO 1:",
-              "acordes": []
-            },
-            {
-              "texto": "",
+              "texto": "Te alabo en el valle",
               "acordes": [
                 {
                   "acorde": "A",
@@ -61,11 +34,7 @@
               ]
             },
             {
-              "texto": "Te alabo en el valle",
-              "acordes": []
-            },
-            {
-              "texto": "",
+              "texto": "Te alabo en el monte",
               "acordes": [
                 {
                   "acorde": "D/A",
@@ -74,11 +43,7 @@
               ]
             },
             {
-              "texto": "Te alabo en el monte",
-              "acordes": []
-            },
-            {
-              "texto": "",
+              "texto": "Te alabo en el día",
               "acordes": [
                 {
                   "acorde": "E",
@@ -87,62 +52,82 @@
               ]
             },
             {
-              "texto": "Te alabo en el día",
-              "acordes": []
-            },
-            {
-              "texto": "",
+              "texto": "Te alabo en la noche",
               "acordes": [
                 {
                   "acorde": "A",
                   "pos": 0
                 }
               ]
-            },
-            {
-              "texto": "Te alabo en la noche",
-              "acordes": []
             },
             {
               "texto": "No me detengo",
               "acordes": []
-            },
+            }
+          ]
+        },
+        {
+          "id": "s002",
+          "tipo": "pre-coro",
+          "numero": 1,
+          "lineas": [
             {
-              "texto": "",
+              "texto": "Mi Dios vivo está",
               "acordes": [
                 {
                   "acorde": "A",
-                  "pos": 0
-                }
-              ]
-            },
-            {
-              "texto": "Mi Dios vivo está",
-              "acordes": []
-            },
-            {
-              "texto": "",
-              "acordes": [
-                {
-                  "acorde": "D",
                   "pos": 0
                 }
               ]
             },
             {
               "texto": "Cómo me voy a callar",
-              "acordes": []
-            },
-            {
-              "texto": "A - la - ba a Dios mi corazón",
-              "acordes": []
+              "acordes": [
+                {
+                  "acorde": "D",
+                  "pos": 0
+                }
+              ]
             }
           ]
         },
         {
           "id": "s003",
-          "tipo": "puente",
+          "tipo": "coro",
           "numero": null,
+          "lineas": [
+            {
+              "texto": "A - la - ba a Dios",
+              "acordes": [
+                {
+                  "acorde": "F#m",
+                  "pos": 4
+                },
+                {
+                  "acorde": "D",
+                  "pos": 8
+                }
+              ]
+            },
+            {
+              "texto": "Mi corazón",
+              "acordes": [
+                {
+                  "acorde": "E",
+                  "pos": 0
+                }
+              ]
+            },
+            {
+              "texto": "Alabo al que es fiel",
+              "acordes": []
+            }
+          ]
+        },
+        {
+          "id": "s004",
+          "tipo": "verso",
+          "numero": 2,
           "lineas": [
             {
               "texto": "Te alabo en el medio",
@@ -154,17 +139,13 @@
               ]
             },
             {
-              "texto": "",
+              "texto": "Estando rodeado",
               "acordes": [
                 {
                   "acorde": "D/A",
                   "pos": 0
                 }
               ]
-            },
-            {
-              "texto": "Estando rodeado",
-              "acordes": []
             },
             {
               "texto": "Porque cuando alabo",
@@ -176,22 +157,21 @@
               ]
             },
             {
-              "texto": "",
+              "texto": "Tú estás a mi lado",
               "acordes": [
                 {
                   "acorde": "A",
                   "pos": 0
                 }
               ]
-            },
-            {
-              "texto": "Tú estás a mi lado",
-              "acordes": []
-            },
-            {
-              "texto": "PRE-CORO:",
-              "acordes": []
-            },
+            }
+          ]
+        },
+        {
+          "id": "s005",
+          "tipo": "pre-coro",
+          "numero": 2,
+          "lineas": [
             {
               "texto": "Mientras tenga aliento",
               "acordes": [
@@ -209,47 +189,16 @@
                   "pos": 6
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "id": "s006",
+          "tipo": "verso",
+          "numero": 3,
+          "lineas": [
             {
-              "texto": "CORO:",
-              "acordes": []
-            },
-            {
-              "texto": "A - la - ba a Dios",
-              "acordes": [
-                {
-                  "acorde": "F#m",
-                  "pos": 4
-                },
-                {
-                  "acorde": "D",
-                  "pos": 8
-                }
-              ]
-            },
-            {
-              "texto": "",
-              "acordes": [
-                {
-                  "acorde": "E",
-                  "pos": 0
-                }
-              ]
-            },
-            {
-              "texto": "Mi corazón/",
-              "acordes": []
-            },
-            {
-              "texto": "Alabo al que es fiel",
-              "acordes": []
-            },
-            {
-              "texto": "VERSO 2:",
-              "acordes": []
-            },
-            {
-              "texto": "",
+              "texto": "Te alabo al sentirlo",
               "acordes": [
                 {
                   "acorde": "A",
@@ -258,11 +207,7 @@
               ]
             },
             {
-              "texto": "Te alabo al sentirlo",
-              "acordes": []
-            },
-            {
-              "texto": "",
+              "texto": "Y aun cuando no",
               "acordes": [
                 {
                   "acorde": "D/A",
@@ -271,11 +216,7 @@
               ]
             },
             {
-              "texto": "Y aun cuando no",
-              "acordes": []
-            },
-            {
-              "texto": "",
+              "texto": "Te alabo y sé",
               "acordes": [
                 {
                   "acorde": "E",
@@ -284,22 +225,21 @@
               ]
             },
             {
-              "texto": "Te alabo y sé",
-              "acordes": []
-            },
-            {
-              "texto": "",
+              "texto": "Que estás en control",
               "acordes": [
                 {
                   "acorde": "D",
                   "pos": 0
                 }
               ]
-            },
-            {
-              "texto": "Que estás en control",
-              "acordes": []
-            },
+            }
+          ]
+        },
+        {
+          "id": "s007",
+          "tipo": "puente",
+          "numero": 1,
+          "lineas": [
             {
               "texto": "Es más que un sonido",
               "acordes": [
@@ -318,7 +258,7 @@
                 },
                 {
                   "acorde": "A",
-                  "pos": 11
+                  "pos": 12
                 }
               ]
             },
@@ -372,11 +312,14 @@
             {
               "texto": "Le alabo porque no hay otro como él",
               "acordes": []
-            },
-            {
-              "texto": "PUENTE 2",
-              "acordes": []
-            },
+            }
+          ]
+        },
+        {
+          "id": "s008",
+          "tipo": "puente",
+          "numero": 2,
+          "lineas": [
             {
               "texto": "Alabo al que reina",
               "acordes": [
@@ -424,39 +367,53 @@
                   "pos": 0
                 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "id": "s009",
+          "tipo": "outro",
+          "numero": null,
+          "lineas": [
             {
-              "texto": "CORO",
+              "texto": "Que toda la creación",
               "acordes": []
             },
             {
-              "texto": "TAG (x2)",
+              "texto": "Alabe a Dios",
               "acordes": []
             },
             {
-              "texto": "CORO",
+              "texto": "Alabe a Dios (x2)",
               "acordes": []
-            },
+            }
+          ]
+        },
+        {
+          "id": "s010",
+          "tipo": "instrumental",
+          "numero": null,
+          "lineas": [
             {
               "texto": "",
               "acordes": [
                 {
-                  "acorde": "A",
+                  "acorde": "F#m",
                   "pos": 0
+                },
+                {
+                  "acorde": "D",
+                  "pos": 4
+                },
+                {
+                  "acorde": "A",
+                  "pos": 7
+                },
+                {
+                  "acorde": "E",
+                  "pos": 10
                 }
               ]
-            },
-            {
-              "texto": "INSTRUMENTAL:",
-              "acordes": []
-            },
-            {
-              "texto": "/ F#m – D – A – E",
-              "acordes": []
-            },
-            {
-              "texto": "VAMP",
-              "acordes": []
             }
           ]
         }

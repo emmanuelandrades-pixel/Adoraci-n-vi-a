@@ -138,10 +138,18 @@ function pesoSeccion(sec: Seccion): number {
   return sec.lineas.reduce((acc, l) => acc + (l.acordes.length > 0 ? 2 : 1), 0) + 2; // +2 etiqueta+margen
 }
 
+// Una sección más alta que esto se deja continuar en la página siguiente;
+// forzarla entera en una página hace que react-pdf encime sus líneas.
+const PESO_MAX_SECCION_SIN_CORTE = 24;
+// Por encima de este peso total la canción no cabe en dos columnas de una
+// página: se usa una sola columna que fluye a las páginas siguientes.
+const PESO_MAX_DOS_COLUMNAS = 64;
+
 // Divide las secciones en dos columnas equilibradas por peso
 function dividirEnColumnas(secciones: Seccion[]): [Seccion[], Seccion[]] {
   const pesos = secciones.map(pesoSeccion);
   const total = pesos.reduce((a, b) => a + b, 0);
+  if (total > PESO_MAX_DOS_COLUMNAS) return [secciones, []];
   let acum = 0;
   let corte = secciones.length;
   for (let i = 0; i < pesos.length; i++) {
@@ -163,7 +171,7 @@ function LineaPDF({
 }) {
   const tieneAcordes = linea.acordes.length > 0;
   return (
-    <View>
+    <View wrap={false}>
       {tieneAcordes && (
         <View style={{ position: "relative", height: FS.acordes * 1.15 }}>
           {linea.acordes.map((a, i) => {
@@ -204,7 +212,7 @@ function SeccionPDF({
   const etiqueta = ETIQUETAS_SECCION[seccion.tipo] ?? seccion.tipo.toUpperCase();
   const label = seccion.numero ? `${etiqueta} ${seccion.numero}` : etiqueta;
   return (
-    <View style={s.seccionWrap} wrap={false}>
+    <View style={s.seccionWrap} wrap={pesoSeccion(seccion) > PESO_MAX_SECCION_SIN_CORTE}>
       <Text style={s.seccionLabel}>{label}</Text>
       {seccion.lineas.map((linea, i) => (
         <LineaPDF key={i} linea={linea} semitonos={semitonos} tonalidad={tonalidad} anchoColumna={anchoColumna} />

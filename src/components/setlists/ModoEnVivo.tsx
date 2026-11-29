@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { X, ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Minus, Plus, Play, Pause } from "lucide-react";
 import { useSetListStore } from "@/store/setlistStore";
 import { cargarCancion } from "@/lib/data-loader/cargarCanciones";
 import { calcularSemitonos } from "@/lib/utils/transposicion";
@@ -10,6 +10,9 @@ import { etiquetaSeccion } from "@/lib/chordpro";
 import { Cancion } from "@/types/cancion";
 import { LineaConAcordes } from "@/components/canciones/LineaConAcordes";
 import { cn } from "@/lib/utils";
+import { BarraSecciones } from "@/components/canciones/BarraSecciones";
+import { useDesplazamientoAutomatico } from "@/hooks/useDesplazamientoAutomatico";
+import { useSeccionActiva } from "@/hooks/useSeccionActiva";
 
 const COLORES: Record<string, string> = {
   coro: "text-purple-400",
@@ -24,10 +27,12 @@ const COLORES: Record<string, string> = {
 // Pedales Bluetooth (AirTurn, PageFlip, etc.) se comportan como un teclado y
 // suelen enviar flechas o Av/Re Pág. Pulsación corta: bajar/subir la pantalla
 // (al llegar al final/inicio pasa de canción). Pulsación larga: cambia de
-// canción directamente.
+// canción directamente. Dos toques rápidos (de cualquier pedal): play/pausa.
 const TECLAS_AVANZAR = new Set(["PageDown", "ArrowDown", " ", "Enter"]);
 const TECLAS_RETROCEDER = new Set(["PageUp", "ArrowUp"]);
 const PULSACION_LARGA_MS = 600;
+const DOBLE_TOQUE_MS = 300;
+const TECLAS_PLAY = new Set(["p", "P", "MediaPlayPause"]);
 
 interface Props { id: string }
 
@@ -75,32 +80,49 @@ export function ModoEnVivo({ id }: Props) {
   }, []);
 
   const total = items.length;
+  const csl = items[Math.min(idx, Math.max(0, total - 1))];
+  const cancion = csl ? canciones[csl.cancion_id] : undefined;
+  const version = cancion
+    ? cancion.versions.find((v) => v.id === csl.version_id) ?? cancion.versions.find((v) => v.es_original) ?? cancion.versions[0]
+    : undefined;
+  const secciones = version?.secciones ?? [];
+
+  const auto = useDesplazamientoAutomatico(contenedor, fontSize);
+  const { pausar, alternar, reproduciendo } = auto;
+  // El índice de la canción va en el id para que cambie al pasar de canción.
+  const { activa, irASeccion } = useSeccionActiva(contenedor, secciones.map((s) => `${idx}-${s.id}`));
 
   const irA = useCallback((n: number) => {
+    pausar();
     setIdx(Math.max(0, Math.min(total - 1, n)));
     contenedor.current?.scrollTo({ top: 0 });
-  }, [total]);
+  }, [total, pausar]);
+
+  // Con el desplazamiento automático corriendo, un salto animado se cortaría.
+  const comportamiento: ScrollBehavior = reproduciendo ? "auto" : "smooth";
 
   const avanzar = useCallback(() => {
     const el = contenedor.current;
     if (!el) return;
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) irA(idx + 1);
-    else el.scrollBy({ top: el.clientHeight * 0.75, behavior: "smooth" });
-  }, [idx, irA]);
+    else el.scrollBy({ top: el.clientHeight * 0.75, behavior: comportamiento });
+  }, [idx, irA, comportamiento]);
 
   const retroceder = useCallback(() => {
     const el = contenedor.current;
     if (!el) return;
     if (el.scrollTop <= 4) irA(idx - 1);
-    else el.scrollBy({ top: -el.clientHeight * 0.75, behavior: "smooth" });
-  }, [idx, irA]);
+    else el.scrollBy({ top: -el.clientHeight * 0.75, behavior: comportamiento });
+  }, [idx, irA, comportamiento]);
 
   const salir = useCallback(() => router.push(`/set-lists/${id}`), [router, id]);
 
   const inicioPulsacion = useRef<{ tecla: string; t: number } | null>(null);
+  const toquePendiente = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const abajo = (e: KeyboardEvent) => {
       if (e.key === "Escape") return salir();
+      if (TECLAS_PLAY.has(e.key)) { e.preventDefault(); return alternar(); }
       if (e.key === "ArrowRight") { e.preventDefault(); return irA(idx + 1); }
       if (e.key === "ArrowLeft") { e.preventDefault(); return irA(idx - 1); }
       if (TECLAS_AVANZAR.has(e.key) || TECLAS_RETROCEDER.has(e.key)) {
@@ -114,11 +136,19 @@ export function ModoEnVivo({ id }: Props) {
       inicioPulsacion.current = null;
       e.preventDefault(); // que el pedal no "presione" un botón enfocado
       const larga = performance.now() - p.t >= PULSACION_LARGA_MS;
-      if (TECLAS_AVANZAR.has(e.key)) {
-        if (larga) irA(idx + 1);
-        else avanzar();
-      } else if (larga) irA(idx - 1);
-      else retroceder();
+      const adelante = TECLAS_AVANZAR.has(e.key);
+      if (larga) return irA(adelante ? idx + 1 : idx - 1);
+      // Pulsación corta: se espera un instante por si es un doble toque.
+      if (toquePendiente.current) {
+        clearTimeout(toquePendiente.current);
+        toquePendiente.current = null;
+        return alternar();
+      }
+      toquePendiente.current = setTimeout(() => {
+        toquePendiente.current = null;
+        if (adelante) avanzar();
+        else retroceder();
+      }, DOBLE_TOQUE_MS);
     };
     window.addEventListener("keydown", abajo);
     window.addEventListener("keyup", arriba);
@@ -126,7 +156,7 @@ export function ModoEnVivo({ id }: Props) {
       window.removeEventListener("keydown", abajo);
       window.removeEventListener("keyup", arriba);
     };
-  }, [idx, irA, avanzar, retroceder, salir]);
+  }, [idx, irA, avanzar, retroceder, salir, alternar]);
 
   if (!setlist) {
     return (
@@ -144,13 +174,8 @@ export function ModoEnVivo({ id }: Props) {
     );
   }
 
-  const csl = items[Math.min(idx, total - 1)];
   const sig = items[idx + 1];
-  const cancion = canciones[csl.cancion_id];
   const cancionSig = sig ? canciones[sig.cancion_id] : undefined;
-  const version = cancion
-    ? cancion.versions.find((v) => v.id === csl.version_id) ?? cancion.versions.find((v) => v.es_original) ?? cancion.versions[0]
-    : undefined;
   const semitonos = version && csl.tonalidad_evento ? calcularSemitonos(version.tonalidad, csl.tonalidad_evento) : 0;
   const tono = csl.tonalidad_evento || version?.tonalidad || "";
   const voz = csl.participaciones.vocalista_principal;
@@ -187,6 +212,11 @@ export function ModoEnVivo({ id }: Props) {
             {sig.tonalidad_evento && <span className="ml-1 font-mono text-blue-400/70">{sig.tonalidad_evento}</span>}
           </p>
         )}
+        <BarraSecciones
+          secciones={secciones.map((s) => ({ ...s, id: `${idx}-${s.id}` }))}
+          activa={activa}
+          onSeleccionar={irASeccion}
+        />
       </div>
 
       {/* Canción */}
@@ -206,7 +236,7 @@ export function ModoEnVivo({ id }: Props) {
           ) : (
             <div className="text-white/90" style={{ fontSize: `${fontSize}px` }}>
               {version.secciones.map((s) => (
-                <div key={s.id} className="mb-[1.2em]">
+                <div key={s.id} data-seccion={`${idx}-${s.id}`} className="mb-[1.2em]">
                   <p className={cn("text-[0.55em] font-bold tracking-widest mb-[0.4em] uppercase", COLORES[s.tipo] ?? "text-white/40")}>
                     {etiquetaSeccion(s)}
                   </p>
@@ -247,24 +277,41 @@ export function ModoEnVivo({ id }: Props) {
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-sm disabled:opacity-30 hover:bg-white/20 transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
-            Anterior
+            <span className="hidden sm:inline">Anterior</span>
           </button>
-          <div className="flex items-center gap-1.5 overflow-hidden">
-            {items.map((c, i) => (
-              <button
-                key={`${c.cancion_id}-${i}`}
-                onClick={() => irA(i)}
-                title={canciones[c.cancion_id]?.titulo}
-                className={cn("h-2 rounded-full transition-all flex-shrink-0", i === idx ? "bg-purple-400 w-5" : "bg-white/25 w-2 hover:bg-white/50")}
-              />
-            ))}
+          <div className="flex items-center gap-1 bg-white/10 rounded-xl px-1.5 py-1">
+            <button
+              onClick={() => auto.setVelocidad((v) => v - 1)}
+              className="p-1.5 rounded-lg hover:bg-white/10"
+              title="Más lento"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={alternar}
+              className={cn(
+                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
+                reproduciendo ? "bg-green-500/30 text-green-300" : "bg-white/10 hover:bg-white/20",
+              )}
+              title="Play / pausa (doble toque del pedal o tecla P)"
+            >
+              {reproduciendo ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              <span className="font-mono text-xs">{auto.velocidad}</span>
+            </button>
+            <button
+              onClick={() => auto.setVelocidad((v) => v + 1)}
+              className="p-1.5 rounded-lg hover:bg-white/10"
+              title="Más rápido"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
           </div>
           <button
             onClick={() => irA(idx + 1)}
             disabled={idx === total - 1}
             className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 text-sm disabled:opacity-30 hover:bg-white/20 transition-colors"
           >
-            Siguiente
+            <span className="hidden sm:inline">Siguiente</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

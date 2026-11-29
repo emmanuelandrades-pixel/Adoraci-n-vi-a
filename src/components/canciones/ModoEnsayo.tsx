@@ -1,28 +1,29 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useCancionesStore } from "@/store/cancionesStore";
-import { Cancion, Version } from "@/types/cancion";
+import { Seccion } from "@/types/cancion";
 import { transponerAcorde } from "@/lib/utils/transposicion";
+import { etiquetaSeccion } from "@/lib/chordpro";
 import { X, ChevronLeft, ChevronRight, Minus, Plus, Play, Pause, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LineaConAcordes } from "./LineaConAcordes";
-
-const ETIQUETAS: Record<string, string> = {
-  intro: "INTRO", verso: "VERSO", "pre-coro": "PRE-CORO",
-  coro: "CORO", puente: "PUENTE", "final-coro": "FINAL CORO",
-  outro: "OUTRO", instrumental: "INSTRUMENTAL",
-};
+import { BarraSecciones } from "./BarraSecciones";
+import { useDesplazamientoAutomatico } from "@/hooks/useDesplazamientoAutomatico";
+import { useSeccionActiva } from "@/hooks/useSeccionActiva";
 
 const COLORES: Record<string, string> = {
   coro: "text-purple-400",
+  "final-coro": "text-purple-400",
   puente: "text-green-400",
   "pre-coro": "text-orange-400",
   intro: "text-blue-400",
   outro: "text-blue-400",
   instrumental: "text-yellow-400",
 };
+
+const SIN_SECCIONES: Seccion[] = [];
 
 interface Props { id: string; }
 
@@ -31,94 +32,50 @@ export function ModoEnsayo({ id }: Props) {
   const searchParams = useSearchParams();
   const { cancionActiva, cargarCancionCompleta } = useCancionesStore();
 
-  const [cancion, setCancion] = useState<Cancion | null>(null);
-  const [version, setVersion] = useState<Version | null>(null);
-  const [seccionIdx, setSeccionIdx] = useState(0);
-  const [semitonos, setSemitonos] = useState(0);
+  const semitonosUrl = parseInt(searchParams.get("semitonos") ?? "0", 10);
+  const [ajuste, setAjuste] = useState(0);
+  const semitonos = (Number.isNaN(semitonosUrl) ? 0 : semitonosUrl) + ajuste;
   const [fontSize, setFontSize] = useState(20);
-  const [scrolling, setScrolling] = useState(false);
-  const [speed, setSpeed] = useState(2);
+  const contenedor = useRef<HTMLDivElement>(null);
 
-  // Refs para auto-scroll (sin re-renders)
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isScrollingRef = useRef(false);
-  const speedRef = useRef(2);
-  const animFrameRef = useRef<number | null>(null);
-  const accumRef = useRef(0); // acumula fracciones de pixel
+  useEffect(() => { cargarCancionCompleta(id); }, [id, cargarCancionCompleta]);
 
-  // Sincronizar speed state → speedRef
-  useEffect(() => { speedRef.current = speed; }, [speed]);
+  const cancion = cancionActiva?.id === id ? cancionActiva : null;
+  const versionId = searchParams.get("version");
+  const version = cancion
+    ? (versionId && cancion.versions.find((v) => v.id === versionId))
+      || cancion.versions.find((v) => v.es_original)
+      || cancion.versions[0]
+    : null;
+  const secciones = version?.secciones ?? SIN_SECCIONES;
 
-  useEffect(() => {
-    cargarCancionCompleta(id);
-  }, [id, cargarCancionCompleta]);
+  const { reproduciendo, alternar, pausar, velocidad, setVelocidad } = useDesplazamientoAutomatico(contenedor, fontSize);
+  const { activa, irASeccion } = useSeccionActiva(contenedor, secciones.map((s) => s.id));
+  const idxActiva = Math.max(0, secciones.findIndex((s) => s.id === activa));
 
-  useEffect(() => {
-    if (!cancionActiva || cancionActiva.id !== id) return;
-    setCancion(cancionActiva);
-    const versionId = searchParams.get("version");
-    const v = versionId
-      ? cancionActiva.versions.find((v) => v.id === versionId) ?? cancionActiva.versions[0]
-      : cancionActiva.versions.find((v) => v.es_original) ?? cancionActiva.versions[0];
-    setVersion(v ?? null);
-    const semi = parseInt(searchParams.get("semitonos") ?? "0", 10);
-    setSemitonos(isNaN(semi) ? 0 : semi);
-  }, [cancionActiva, id, searchParams]);
+  const reiniciar = () => {
+    pausar();
+    contenedor.current?.scrollTo({ top: 0 });
+  };
 
-  // Loop de auto-scroll con requestAnimationFrame
-  const scrollLoop = useCallback(() => {
-    if (!isScrollingRef.current || !containerRef.current) return;
-    const el = containerRef.current;
-    // Tabla px/frame: nivel 1 = muy lento, nivel 10 = rápido
-    const PX = [0, 0.5, 0.7, 0.95, 1.25, 1.6, 2.0, 2.5, 3.1, 3.8, 4.6];
-    accumRef.current += PX[speedRef.current] ?? 0.5;
-    const pixels = Math.floor(accumRef.current);
-    if (pixels > 0) {
-      el.scrollTop += pixels;
-      accumRef.current -= pixels;
-    }
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
-      // Llegó al final
-      isScrollingRef.current = false;
-      setScrolling(false);
-      return;
-    }
-    animFrameRef.current = requestAnimationFrame(scrollLoop);
-  }, []);
-
-  const toggleScroll = useCallback(() => {
-    const next = !isScrollingRef.current;
-    isScrollingRef.current = next;
-    setScrolling(next);
-    if (next) animFrameRef.current = requestAnimationFrame(scrollLoop);
-    else if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-  }, [scrollLoop]);
-
-  const reiniciar = useCallback(() => {
-    if (containerRef.current) containerRef.current.scrollTop = 0;
-    isScrollingRef.current = false;
-    accumRef.current = 0;
-    setScrolling(false);
-    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-  }, []);
-
-  // Teclado
+  // Teclado: Espacio = play/pausa, flechas = sección anterior/siguiente, Esc = salir.
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.code === "Space") { e.preventDefault(); toggleScroll(); }
+      if (e.code === "Space") { e.preventDefault(); alternar(); }
       else if (e.key === "Escape") router.back();
       else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        setSeccionIdx((i) => version ? Math.min(i + 1, version.secciones.length - 1) : i);
+        e.preventDefault();
+        const s = secciones[Math.min(idxActiva + 1, secciones.length - 1)];
+        if (s) irASeccion(s.id);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
-        setSeccionIdx((i) => Math.max(i - 1, 0));
+        e.preventDefault();
+        const s = secciones[Math.max(idxActiva - 1, 0)];
+        if (s) irASeccion(s.id);
       }
     };
     window.addEventListener("keydown", handleKey);
-    return () => {
-      window.removeEventListener("keydown", handleKey);
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-    };
-  }, [toggleScroll, router, version]);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [alternar, router, secciones, idxActiva, irASeccion]);
 
   if (!cancion || !version) {
     return (
@@ -128,162 +85,112 @@ export function ModoEnsayo({ id }: Props) {
     );
   }
 
-  const secciones = version.secciones;
-
   return (
     <div className="h-screen bg-[#0a0a0f] text-white flex flex-col overflow-hidden">
       {/* Barra superior */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-black/85 backdrop-blur-sm border-b border-white/10">
-        {/* Fila 1: título + controles principales */}
-        <div className="flex items-center justify-between px-3 py-2">
+      <div className="flex-shrink-0 bg-black/85 border-b border-white/10 px-3 pt-2">
+        <div className="flex items-center justify-between">
           <div className="min-w-0 flex-1 mr-2">
             <p className="font-bold text-sm truncate">{cancion.titulo}</p>
             <p className="text-xs text-white/50">{version.nombre} · {transponerAcorde(version.tonalidad, semitonos)}</p>
           </div>
-
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            {/* Reiniciar */}
-            <button
-              onClick={reiniciar}
-              className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
-              title="Volver al inicio"
-            >
+            <button onClick={reiniciar} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors" title="Volver al inicio">
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
-
-            {/* Play/Pause */}
-            <button
-              onClick={toggleScroll}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors",
-                scrolling ? "bg-green-500/30 text-green-400 border border-green-500/30" : "bg-white/10 hover:bg-white/20"
-              )}
-              title="Espacio para pausar/reanudar"
-            >
-              {scrolling ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{scrolling ? "Pausar" : "Scroll"}</span>
-            </button>
-
             <button onClick={() => router.back()} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors">
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Fila 2: controles secundarios */}
-        <div className="flex items-center gap-2 px-3 pb-2">
+        <div className="flex items-center gap-2 pt-2 flex-wrap">
           {/* Transposición */}
           <div className="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1">
-            <button onClick={() => setSemitonos((s) => s - 1)} className="p-0.5 hover:text-white/60 text-xs">−</button>
+            <button onClick={() => setAjuste((s) => s - 1)} className="p-0.5 hover:text-white/60 text-xs">−</button>
             <span className="text-xs font-mono w-6 text-center">{semitonos > 0 ? `+${semitonos}` : semitonos}</span>
-            <button onClick={() => setSemitonos((s) => s + 1)} className="p-0.5 hover:text-white/60 text-xs">+</button>
+            <button onClick={() => setAjuste((s) => s + 1)} className="p-0.5 hover:text-white/60 text-xs">+</button>
           </div>
-
           {/* Fuente */}
           <div className="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1">
             <button onClick={() => setFontSize((f) => Math.max(12, f - 2))} className="p-0.5 text-xs hover:text-white/60">A−</button>
             <button onClick={() => setFontSize((f) => Math.min(40, f + 2))} className="p-0.5 text-xs hover:text-white/60">A+</button>
           </div>
-
-          {/* Velocidad scroll */}
-          <div className="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1">
-            <button
-              onClick={() => setSpeed((s) => Math.max(1, s - 1))}
-              className="p-0.5 text-xs hover:text-white/60"
-              title="Más lento"
-            >
+          {/* Desplazamiento automático */}
+          <div className="flex items-center gap-1 bg-white/10 rounded-lg px-1.5 py-1">
+            <button onClick={() => setVelocidad((v) => v - 1)} className="p-0.5 hover:text-white/60" title="Más lento">
               <Minus className="w-3 h-3" />
             </button>
-            <span className="text-xs font-mono w-4 text-center">{speed}</span>
             <button
-              onClick={() => setSpeed((s) => Math.min(10, s + 1))}
-              className="p-0.5 text-xs hover:text-white/60"
-              title="Más rápido"
+              onClick={alternar}
+              className={cn(
+                "flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium transition-colors",
+                reproduciendo ? "bg-green-500/30 text-green-300" : "hover:bg-white/10",
+              )}
+              title="Play / pausa (Espacio)"
             >
+              {reproduciendo ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              <span className="font-mono">{velocidad}</span>
+            </button>
+            <button onClick={() => setVelocidad((v) => v + 1)} className="p-0.5 hover:text-white/60" title="Más rápido">
               <Plus className="w-3 h-3" />
             </button>
           </div>
         </div>
+
+        <BarraSecciones secciones={secciones} activa={activa} onSeleccionar={irASeccion} />
       </div>
 
-      {/* Contenido scrollable */}
-      <div
-        ref={containerRef}
-        className="flex-1 overflow-y-auto pt-24 pb-20 px-4 md:px-6"
-        style={{ scrollBehavior: "auto" }}
-      >
+      {/* Contenido */}
+      <div ref={contenedor} className="flex-1 overflow-y-auto px-4 md:px-6 pt-4 pb-[40vh]">
         <div className="max-w-3xl mx-auto">
-          {secciones.map((seccion, idx) => {
-            const esActual = idx === seccionIdx;
+          {secciones.map((seccion) => {
+            const esActual = seccion.id === activa;
             return (
               <div
                 key={seccion.id}
-                onClick={() => setSeccionIdx(idx)}
+                data-seccion={seccion.id}
+                onClick={() => irASeccion(seccion.id)}
                 className={cn(
-                  "mb-8 p-5 rounded-xl border transition-all duration-200 cursor-pointer",
-                  esActual
-                    ? "border-purple-500/50 bg-purple-500/5"
-                    : "border-white/5 opacity-50 hover:opacity-75"
+                  "mb-6 p-5 rounded-xl border transition-all duration-200 cursor-pointer",
+                  esActual ? "border-purple-500/50 bg-purple-500/5" : "border-white/5 opacity-60 hover:opacity-80",
                 )}
               >
-                {/* Etiqueta */}
-                <div className="mb-3">
-                  <span className={cn("text-xs font-bold tracking-widest", COLORES[seccion.tipo] ?? "text-white/50")}>
-                    {seccion.numero
-                      ? `${ETIQUETAS[seccion.tipo] ?? seccion.tipo} ${seccion.numero}`
-                      : ETIQUETAS[seccion.tipo] ?? seccion.tipo}
-                  </span>
+                <p className={cn("mb-3 text-xs font-bold tracking-widest uppercase", COLORES[seccion.tipo] ?? "text-white/50")}>
+                  {etiquetaSeccion(seccion)}
+                </p>
+                <div className="text-white/90" style={{ fontSize: `${fontSize}px` }}>
+                  {seccion.lineas.map((linea, i) => (
+                    <LineaConAcordes
+                      key={i}
+                      texto={linea.texto}
+                      acordes={linea.acordes}
+                      semitonos={semitonos}
+                      tonalidad={version.tonalidad}
+                    />
+                  ))}
                 </div>
-
-                {/* Formato nuevo: líneas con acordes posicionados */}
-                {seccion.lineas && seccion.lineas.length > 0 && (
-                  <div className="text-white/90" style={{ fontSize: `${fontSize}px` }}>
-                    {seccion.lineas.map((linea, i) => (
-                      <LineaConAcordes
-                        key={i}
-                        texto={linea.texto}
-                        acordes={linea.acordes}
-                        semitonos={semitonos}
-                        tonalidad={version.tonalidad}
-                      />
-                    ))}
-                  </div>
-                )}
-
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* Navegación inferior */}
-      <div className="fixed bottom-0 left-0 right-0 bg-black/85 backdrop-blur-sm border-t border-white/10 px-4 py-2">
+      {/* Navegación por secciones */}
+      <div className="flex-shrink-0 bg-black/85 border-t border-white/10 px-4 py-2">
         <div className="flex items-center justify-between max-w-3xl mx-auto">
           <button
-            onClick={() => setSeccionIdx((i) => Math.max(0, i - 1))}
-            disabled={seccionIdx === 0}
+            onClick={() => secciones[idxActiva - 1] && irASeccion(secciones[idxActiva - 1].id)}
+            disabled={idxActiva === 0}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-sm disabled:opacity-30 hover:bg-white/20 transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
             Anterior
           </button>
-
-          <div className="flex items-center gap-1">
-            {secciones.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => setSeccionIdx(idx)}
-                className={cn(
-                  "h-2 rounded-full transition-all",
-                  idx === seccionIdx ? "bg-purple-400 w-4" : "bg-white/20 w-2 hover:bg-white/40"
-                )}
-              />
-            ))}
-          </div>
-
+          <span className="text-xs text-white/40">{idxActiva + 1} / {secciones.length}</span>
           <button
-            onClick={() => setSeccionIdx((i) => Math.min(secciones.length - 1, i + 1))}
-            disabled={seccionIdx === secciones.length - 1}
+            onClick={() => secciones[idxActiva + 1] && irASeccion(secciones[idxActiva + 1].id)}
+            disabled={idxActiva >= secciones.length - 1}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-sm disabled:opacity-30 hover:bg-white/20 transition-colors"
           >
             Siguiente

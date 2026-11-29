@@ -7,7 +7,7 @@ import { SetList, CancionSetList } from "@/types/setlist";
 import { CancionResumen } from "@/types/cancion";
 import { cargarMinisterio } from "@/lib/data-loader/cargarMinisterio";
 import { Integrante } from "@/types/ministerio";
-import { ArrowLeft, Save, Plus, Trash2, GripVertical, ChevronUp, ChevronDown, Users } from "lucide-react";
+import { ArrowLeft, Save, Plus, Trash2, GripVertical, ChevronUp, ChevronDown, Users, Play } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BotonDescargarPDF } from "@/components/pdf/BotonDescargarPDF";
@@ -327,6 +327,15 @@ export function EditorSetList({ id }: Props) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <Link
+              href={`/en-vivo/${setlist.id}`}
+              onClick={handleGuardar}
+              title="Tocar el set list en orden, a pantalla completa (compatible con pedal Bluetooth)"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-green-500/15 text-green-400 border border-green-500/30 hover:bg-green-500/25 text-sm font-medium transition-colors"
+            >
+              <Play className="w-4 h-4" />
+              En vivo
+            </Link>
             <BotonDescargarPDF setlist={setlist} />
             <button
               onClick={exportarJSON}

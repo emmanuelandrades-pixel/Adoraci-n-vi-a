@@ -4,10 +4,22 @@ import { useEffect, useState } from "react";
 import { useCancionesStore } from "@/store/cancionesStore";
 import { Version, Seccion } from "@/types/cancion";
 import { transponerAcorde } from "@/lib/utils/transposicion";
-import { Star, Minus, Plus, RotateCcw, Maximize2, ArrowLeft } from "lucide-react";
+import { Star, Minus, Plus, RotateCcw, Maximize2, ArrowLeft, Download } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { LineaConAcordes } from "./LineaConAcordes";
+import { cancionAChordPro } from "@/lib/chordpro";
+import { Cancion } from "@/types/cancion";
+
+function descargarChordPro(cancion: Cancion, version: Version, semitonos: number) {
+  const contenido = cancionAChordPro(cancion, version, semitonos);
+  const url = URL.createObjectURL(new Blob([contenido], { type: "text/plain;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${cancion.titulo}.cho`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 const ETIQUETAS_SECCION: Record<string, string> = {
   intro: "Intro", verso: "Verso", "pre-coro": "Pre-Coro", coro: "Coro",
@@ -96,6 +108,14 @@ export function VisorCancion({ id }: Props) {
           <div className="flex items-center gap-2 flex-shrink-0">
             <button onClick={() => toggleFavorita(cancion.id)} className="p-2 rounded-lg text-muted-foreground hover:text-yellow-400 transition-colors">
               <Star className={cn("w-5 h-5", cancion.favorita && "fill-yellow-400 text-yellow-400")} />
+            </button>
+            <button
+              onClick={() => descargarChordPro(cancion, versionActiva, semitonos)}
+              title="Descargar en formato ChordPro (compatible con OnSong, WorshipTools, Planning Center)"
+              className="flex items-center gap-2 px-3 py-2 bg-secondary text-muted-foreground border border-border rounded-lg text-sm hover:text-foreground transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">ChordPro</span>
             </button>
             <Link
               href={`/ensayo/${cancion.id}?version=${versionActiva.id}&semitonos=${semitonos}`}

@@ -7,6 +7,7 @@ import { Cancion, Version } from "@/types/cancion";
 import { transponerAcorde } from "@/lib/utils/transposicion";
 import { X, ChevronLeft, ChevronRight, Minus, Plus, Play, Pause, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LineaConAcordes } from "./LineaConAcordes";
 
 const ETIQUETAS: Record<string, string> = {
   intro: "INTRO", verso: "VERSO", "pre-coro": "PRE-CORO",
@@ -236,35 +237,16 @@ export function ModoEnsayo({ id }: Props) {
 
                 {/* Formato nuevo: líneas con acordes posicionados */}
                 {seccion.lineas && seccion.lineas.length > 0 && (
-                  <div className="space-y-0.5">
-                    {seccion.lineas.map((linea, i) => {
-                      let lineaAcordes = "";
-                      for (const { acorde, pos } of linea.acordes) {
-                        const a = transponerAcorde(acorde, semitonos, version.tonalidad);
-                        while (lineaAcordes.length < pos) lineaAcordes += " ";
-                        lineaAcordes += a + " ";
-                      }
-                      return (
-                        <div key={i}>
-                          {linea.acordes.length > 0 && (
-                            <pre
-                              className="font-mono text-blue-400 font-semibold whitespace-pre leading-tight select-none"
-                              style={{ fontSize: `${Math.round(fontSize * 0.78)}px` }}
-                            >
-                              {lineaAcordes}
-                            </pre>
-                          )}
-                          {linea.texto !== "" && (
-                            <pre
-                              className="font-mono text-white/90 whitespace-pre leading-snug"
-                              style={{ fontSize: `${fontSize}px` }}
-                            >
-                              {linea.texto}
-                            </pre>
-                          )}
-                        </div>
-                      );
-                    })}
+                  <div className="text-white/90" style={{ fontSize: `${fontSize}px` }}>
+                    {seccion.lineas.map((linea, i) => (
+                      <LineaConAcordes
+                        key={i}
+                        texto={linea.texto}
+                        acordes={linea.acordes}
+                        semitonos={semitonos}
+                        tonalidad={version.tonalidad}
+                      />
+                    ))}
                   </div>
                 )}
 

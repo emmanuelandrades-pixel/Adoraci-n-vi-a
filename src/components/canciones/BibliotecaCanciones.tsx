@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { useCancionesStore } from "@/store/cancionesStore";
 import { CardCancion } from "./CardCancion";
-import { Search, Star, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Star, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 const GENEROS = ["Adoración", "Alabanza", "Gozo", "Reflexión", "Ofertorio"];
@@ -78,6 +79,13 @@ export function BibliotecaCanciones() {
             <Star className="w-3.5 h-3.5" />
             Favoritas
           </button>
+          <Link
+            href="/canciones/nueva"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Nueva canción
+          </Link>
         </div>
       </div>
 

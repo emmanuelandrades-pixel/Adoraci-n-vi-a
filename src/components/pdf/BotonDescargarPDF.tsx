@@ -6,6 +6,7 @@ import { FileDown, Loader2 } from "lucide-react";
 import { SetList } from "@/types/setlist";
 import { Cancion } from "@/types/cancion";
 import { SetListDocument } from "./SetListDocument";
+import { cargarCancion } from "@/lib/data-loader/cargarCanciones";
 
 interface Props {
   setlist: SetList;
@@ -32,9 +33,7 @@ export function BotonDescargarPDF({ setlist, className }: Props) {
       const resultados = await Promise.all(
         setlist.canciones.map(async (csl) => {
           try {
-            const res = await fetch(`/data/songs/${csl.cancion_id}.json`);
-            if (!res.ok) return null;
-            return (await res.json()) as Cancion;
+            return await cargarCancion(csl.cancion_id);
           } catch {
             return null;
           }

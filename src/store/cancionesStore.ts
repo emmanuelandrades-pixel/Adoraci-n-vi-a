@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { Cancion, CancionResumen } from "@/types/cancion";
-import { cargarResumenes, cargarCancion } from "@/lib/data-loader/cargarCanciones";
+import {
+  cargarResumenes, cargarCancion, guardarCancionRemota, resumenDesdeCancion, ResultadoGuardado,
+} from "@/lib/data-loader/cargarCanciones";
 
 interface FiltrosCanciones {
   busqueda: string;
@@ -25,6 +27,7 @@ interface CancionesState {
   setFiltros: (filtros: Partial<FiltrosCanciones>) => void;
   setPagina: (pagina: number) => void;
   resumenesFiltrados: () => CancionResumen[];
+  guardarCancion: (cancion: Cancion, esNueva: boolean) => Promise<ResultadoGuardado>;
 }
 
 const FILTROS_INICIAL: FiltrosCanciones = {
@@ -87,6 +90,19 @@ export const useCancionesStore = create<CancionesState>((set, get) => ({
   },
 
   setPagina: (pagina) => set({ pagina }),
+
+  guardarCancion: async (cancion, esNueva) => {
+    const r = await guardarCancionRemota(cancion, esNueva);
+    if (!r.ok) return r;
+    const resumen = resumenDesdeCancion(cancion);
+    const { resumenes, cancionActiva } = get();
+    const existe = resumenes.some((x) => x.id === cancion.id);
+    set({
+      resumenes: existe ? resumenes.map((x) => (x.id === cancion.id ? resumen : x)) : [...resumenes, resumen],
+      cancionActiva: cancionActiva?.id === cancion.id ? cancion : cancionActiva,
+    });
+    return r;
+  },
 
   resumenesFiltrados: () => {
     const { resumenes, filtros } = get();

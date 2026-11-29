@@ -44,7 +44,7 @@ export function etiquetaSeccion(s: Pick<Seccion, "tipo" | "numero">): string {
   return s.numero ? `${base} ${s.numero}` : base;
 }
 
-function tipoDesdeEtiqueta(etiqueta: string): { tipo: TipoSeccion; numero: number | null } | null {
+export function tipoDesdeEtiqueta(etiqueta: string): { tipo: TipoSeccion; numero: number | null } | null {
   const m = etiqueta.trim().toLowerCase().match(/^(.*?)\s*(\d+)?$/);
   if (!m) return null;
   const nombre = m[1].trim();
@@ -117,6 +117,40 @@ export interface CancionChordPro {
 
 const ENTORNO_A_TIPO: Record<string, TipoSeccion> = { verse: "verso", chorus: "coro", bridge: "puente" };
 
+// Acordes sueltos tipo "G", "C#m7", "D/F#", "Bbmaj7", "Asus4", "F4", "E7b9".
+const RE_ACORDE = /^\(?[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|°|º|\+)?\d*(?:(?:sus|add|maj|b|#)\d+)*(?:\/[A-G][#b]?)?\)?$/;
+// Marcas que suelen acompañar a los acordes y no son letra.
+const RE_RUIDO = /^(?:\||\/|-|–|x\d+|\(x\d+\)|N\.?C\.?)$/i;
+
+export function esAcorde(t: string): boolean {
+  return RE_ACORDE.test(t);
+}
+
+// Línea formada solo por acordes (formato "acordes sobre la letra").
+function esLineaDeAcordes(fila: string): boolean {
+  if (fila.includes("[") || fila.includes("{")) return false;
+  const t = fila.trim().split(/\s+/).filter(Boolean);
+  return t.some(esAcorde) && t.every((x) => esAcorde(x) || RE_RUIDO.test(x));
+}
+
+// Encabezados como "Coro:", "[CORO]", "VERSO 1", "Pre-coro (x2)".
+function encabezado(fila: string): { tipo: TipoSeccion; numero: number | null } | null {
+  const m = fila.trim().match(/^\[?\s*([^[\]:{}]+?)\s*\]?\s*:?\s*(?:\(.*\))?$/);
+  if (!m || esAcorde(m[1].trim())) return null;
+  return tipoDesdeEtiqueta(m[1]);
+}
+
+function acordesDeColumnas(fila: string): AcordePosicionado[] {
+  const res: AcordePosicionado[] = [];
+  for (const m of fila.matchAll(/\S+/g)) {
+    if (esAcorde(m[0])) res.push({ acorde: m[0].replace(/^\(|\)$/g, ""), pos: m.index! });
+  }
+  return res;
+}
+
+// Lee una canción escrita en ChordPro, en "acordes sobre la letra" o en una
+// mezcla de ambos. Las secciones se marcan con directivas ChordPro
+// ({start_of_chorus: Coro}) o con encabezados como "Coro:" o "[VERSO 1]".
 export function chordProACancion(fuente: string): CancionChordPro {
   const res: CancionChordPro = { titulo: "", artista: "", autor: "", tonalidad: "", bpm: 0, compas: "4/4", secciones: [] };
   let actual: Seccion | null = null;
@@ -128,8 +162,9 @@ export function chordProACancion(fuente: string): CancionChordPro {
     return s;
   };
 
-  for (const crudo of fuente.replace(/\r\n?/g, "\n").split("\n")) {
-    const fila = crudo.replace(/\s+$/, "");
+  const filas = fuente.replace(/\r\n?/g, "\n").replace(/\t/g, "    ").split("\n").map((f) => f.replace(/\s+$/, ""));
+  for (let i = 0; i < filas.length; i++) {
+    const fila = filas[i];
     if (fila.trimStart().startsWith("#")) continue;
 
     const dir = fila.trim().match(/^\{\s*([\w-]+)\s*(?::\s*(.*?))?\s*\}$/);
@@ -160,9 +195,24 @@ export function chordProACancion(fuente: string): CancionChordPro {
 
     if (fila.trim() === "") {
       // Dentro de una sección declarada la línea en blanco se conserva;
-      // en una sección implícita (sin directiva) la cierra.
+      // en una sección implícita (sin encabezado) la cierra.
       if (actual && implicita) actual = null;
       else if (actual) actual.lineas.push({ texto: "", acordes: [] });
+      continue;
+    }
+
+    const enc = encabezado(fila);
+    if (enc) {
+      actual = nueva(enc.tipo, enc.numero);
+      continue;
+    }
+
+    // "INTRO: E  B  C#m  A" — encabezado y acordes en la misma línea.
+    const encEnLinea = fila.match(/^\s*\[?([^[\]:{}]+?)\]?\s*:\s*(.+)$/);
+    if (encEnLinea && tipoDesdeEtiqueta(encEnLinea[1]) && esLineaDeAcordes(encEnLinea[2])) {
+      const t = tipoDesdeEtiqueta(encEnLinea[1])!;
+      actual = nueva(t.tipo, t.numero);
+      actual.lineas.push({ texto: "", acordes: acordesDeColumnas(encEnLinea[2]) });
       continue;
     }
 
@@ -170,14 +220,39 @@ export function chordProACancion(fuente: string): CancionChordPro {
       actual = nueva("verso", null);
       implicita = true;
     }
+
+    if (esLineaDeAcordes(fila)) {
+      const acordes = acordesDeColumnas(fila);
+      const sig = filas[i + 1];
+      const sigEsLetra = sig !== undefined && sig.trim() !== "" && !sig.includes("[") && !sig.trim().startsWith("{")
+        && !esLineaDeAcordes(sig) && !encabezado(sig);
+      if (sigEsLetra) {
+        actual.lineas.push({ texto: sig, acordes });
+        i++;
+      } else {
+        actual.lineas.push({ texto: "", acordes });
+      }
+      continue;
+    }
+
     actual.lineas.push(chordProALinea(fila));
   }
 
-  // Quitar líneas vacías sobrantes al final de cada sección.
+  // Quitar líneas vacías sobrantes al final de cada sección, y secciones vacías.
   for (const s of res.secciones) {
     while (s.lineas.length && s.lineas[s.lineas.length - 1].texto === "" && s.lineas[s.lineas.length - 1].acordes.length === 0) {
       s.lineas.pop();
     }
   }
+  res.secciones = res.secciones.filter((s) => s.lineas.length > 0);
+  res.secciones.forEach((s, i) => { s.id = `s${String(i + 1).padStart(3, "0")}`; });
   return res;
+}
+
+// Texto para el editor: encabezados "Coro:" y acordes en línea [G]. Es
+// ChordPro simplificado, más fácil de leer y escribir a mano.
+export function versionATextoEditor(version: Pick<Version, "secciones">): string {
+  return version.secciones
+    .map((s) => [`${etiquetaSeccion(s)}:`, ...s.lineas.map((l) => lineaAChordPro(l))].join("\n"))
+    .join("\n\n") + "\n";
 }

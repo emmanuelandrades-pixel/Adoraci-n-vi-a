@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useCancionesStore } from "@/store/cancionesStore";
 import { Version, Seccion } from "@/types/cancion";
 import { transponerAcorde } from "@/lib/utils/transposicion";
-import { Star, Minus, Plus, RotateCcw, Maximize2, ArrowLeft, Download } from "lucide-react";
+import { Star, Minus, Plus, RotateCcw, Maximize2, ArrowLeft, Download, Pencil } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { LineaConAcordes } from "./LineaConAcordes";
@@ -109,6 +109,14 @@ export function VisorCancion({ id }: Props) {
             <button onClick={() => toggleFavorita(cancion.id)} className="p-2 rounded-lg text-muted-foreground hover:text-yellow-400 transition-colors">
               <Star className={cn("w-5 h-5", cancion.favorita && "fill-yellow-400 text-yellow-400")} />
             </button>
+            <Link
+              href={`/canciones/${cancion.id}/editar`}
+              title="Editar letra y acordes"
+              className="flex items-center gap-2 px-3 py-2 bg-secondary text-muted-foreground border border-border rounded-lg text-sm hover:text-foreground transition-colors"
+            >
+              <Pencil className="w-4 h-4" />
+              <span className="hidden sm:inline">Editar</span>
+            </Link>
             <button
               onClick={() => descargarChordPro(cancion, versionActiva, semitonos)}
               title="Descargar en formato ChordPro (compatible con OnSong, WorshipTools, Planning Center)"

@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useCancionesStore } from "@/store/cancionesStore";
 import { Seccion } from "@/types/cancion";
 import { transponerAcorde } from "@/lib/utils/transposicion";
 import { etiquetaSeccion } from "@/lib/chordpro";
-import { X, ChevronLeft, ChevronRight, Minus, Plus, Play, Pause, RotateCcw, Music } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Minus, Plus, Play, Pause, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LineaConAcordes } from "./LineaConAcordes";
 import { BarraSecciones } from "./BarraSecciones";
+import { LetraSinAcordes, BotonAcordes } from "./LetraSinAcordes";
+import { useSinAcordes } from "@/hooks/useSinAcordes";
 import { useDesplazamientoAutomatico } from "@/hooks/useDesplazamientoAutomatico";
 import { useSeccionActiva } from "@/hooks/useSeccionActiva";
 
@@ -24,30 +26,6 @@ const COLORES: Record<string, string> = {
 };
 
 const SIN_SECCIONES: Seccion[] = [];
-const CLAVE_SIN_ACORDES = "ensayo-sin-acordes";
-
-function leerSinAcordes() {
-  try { return localStorage.getItem(CLAVE_SIN_ACORDES) === "1"; } catch { return false; }
-}
-
-// Vista solo letra, para quienes cantan: sin acordes, sin las líneas que solo
-// tenían acordes y con letra proporcional, que se lee mejor.
-function LetraSinAcordes({ seccion }: { seccion: Seccion }) {
-  const lineas = seccion.lineas.filter((l) => l.texto.trim() !== "" || l.acordes.length === 0);
-  if (!lineas.some((l) => l.texto.trim() !== "")) {
-    return <p className="italic text-white/35" style={{ fontSize: "0.8em" }}>Solo música</p>;
-  }
-  return (
-    <div style={{ lineHeight: 1.5 }}>
-      {lineas.map((l, i) =>
-        l.texto.trim() === ""
-          ? <div key={i} style={{ height: "0.7em" }} />
-          : <p key={i} className="whitespace-pre-wrap">{l.texto.trim()}</p>,
-      )}
-    </div>
-  );
-}
-
 interface Props { id: string; }
 
 export function ModoEnsayo({ id }: Props) {
@@ -59,11 +37,7 @@ export function ModoEnsayo({ id }: Props) {
   const [ajuste, setAjuste] = useState(0);
   const semitonos = (Number.isNaN(semitonosUrl) ? 0 : semitonosUrl) + ajuste;
   const [fontSize, setFontSize] = useState(20);
-  const [sinAcordes, setSinAcordes] = useState(leerSinAcordes);
-  const alternarAcordes = useCallback(() => setSinAcordes((v) => !v), []);
-  useEffect(() => {
-    try { localStorage.setItem(CLAVE_SIN_ACORDES, sinAcordes ? "1" : "0"); } catch { /* sin almacenamiento */ }
-  }, [sinAcordes]);
+  const { sinAcordes, alternarAcordes } = useSinAcordes();
   const contenedor = useRef<HTMLDivElement>(null);
 
   useEffect(() => { cargarCancionCompleta(id); }, [id, cargarCancionCompleta]);
@@ -135,20 +109,7 @@ export function ModoEnsayo({ id }: Props) {
 
         <div className="flex items-center gap-2 pt-2 flex-wrap">
           {/* Acordes sí / no (vista solo letra para quienes cantan) */}
-          <button
-            onClick={alternarAcordes}
-            aria-pressed={!sinAcordes}
-            title={sinAcordes ? "Mostrar acordes (A)" : "Ocultar acordes: solo letra (A)"}
-            className={cn(
-              "relative p-1.5 rounded-lg transition-colors",
-              sinAcordes ? "bg-white/10 text-white/40 hover:bg-white/20" : "bg-blue-500/25 text-blue-300 hover:bg-blue-500/35",
-            )}
-          >
-            <Music className="w-3.5 h-3.5" />
-            {sinAcordes && (
-              <span className="absolute left-1/2 top-1/2 h-[1.5px] w-5 -translate-x-1/2 -translate-y-1/2 -rotate-45 bg-current rounded" />
-            )}
-          </button>
+          <BotonAcordes sinAcordes={sinAcordes} onAlternar={alternarAcordes} />
           {/* Transposición (no hace falta sin acordes) */}
           {!sinAcordes && (
             <div className="flex items-center gap-1 bg-white/10 rounded-lg px-2 py-1">

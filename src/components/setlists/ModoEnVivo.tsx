@@ -11,6 +11,8 @@ import { Cancion } from "@/types/cancion";
 import { LineaConAcordes } from "@/components/canciones/LineaConAcordes";
 import { cn } from "@/lib/utils";
 import { BarraSecciones } from "@/components/canciones/BarraSecciones";
+import { LetraSinAcordes, BotonAcordes } from "@/components/canciones/LetraSinAcordes";
+import { useSinAcordes } from "@/hooks/useSinAcordes";
 import { useDesplazamientoAutomatico } from "@/hooks/useDesplazamientoAutomatico";
 import { useSeccionActiva } from "@/hooks/useSeccionActiva";
 
@@ -50,6 +52,7 @@ export function ModoEnVivo({ id }: Props) {
   const [canciones, setCanciones] = useState<Record<string, Cancion | null>>({});
   const [idx, setIdx] = useState(0);
   const [fontSize, setFontSize] = useState(22);
+  const { sinAcordes, alternarAcordes } = useSinAcordes();
   const contenedor = useRef<HTMLDivElement>(null);
 
   useEffect(() => { cargar(); }, [cargar]);
@@ -123,6 +126,7 @@ export function ModoEnVivo({ id }: Props) {
     const abajo = (e: KeyboardEvent) => {
       if (e.key === "Escape") return salir();
       if (TECLAS_PLAY.has(e.key)) { e.preventDefault(); return alternar(); }
+      if (e.key === "a" || e.key === "A") return alternarAcordes();
       if (e.key === "ArrowRight") { e.preventDefault(); return irA(idx + 1); }
       if (e.key === "ArrowLeft") { e.preventDefault(); return irA(idx - 1); }
       if (TECLAS_AVANZAR.has(e.key) || TECLAS_RETROCEDER.has(e.key)) {
@@ -156,7 +160,7 @@ export function ModoEnVivo({ id }: Props) {
       window.removeEventListener("keydown", abajo);
       window.removeEventListener("keyup", arriba);
     };
-  }, [idx, irA, avanzar, retroceder, salir, alternar]);
+  }, [idx, irA, avanzar, retroceder, salir, alternar, alternarAcordes]);
 
   if (!setlist) {
     return (
@@ -193,6 +197,7 @@ export function ModoEnVivo({ id }: Props) {
             </p>
             {voz && <p className="text-xs text-white/60 truncate">Voz: {voz}</p>}
           </div>
+          <BotonAcordes sinAcordes={sinAcordes} onAlternar={alternarAcordes} className="p-2" />
           <div className="flex items-center gap-1 bg-white/10 rounded-lg px-1.5 py-1 flex-shrink-0">
             <button onClick={() => setFontSize((f) => Math.max(12, f - 2))} className="p-1 hover:text-white/60" title="Letra más chica">
               <Minus className="w-3.5 h-3.5" />
@@ -240,9 +245,13 @@ export function ModoEnVivo({ id }: Props) {
                   <p className={cn("text-[0.55em] font-bold tracking-widest mb-[0.4em] uppercase", COLORES[s.tipo] ?? "text-white/40")}>
                     {etiquetaSeccion(s)}
                   </p>
-                  {s.lineas.map((l, i) => (
-                    <LineaConAcordes key={i} texto={l.texto} acordes={l.acordes} semitonos={semitonos} tonalidad={version.tonalidad} />
-                  ))}
+                  {sinAcordes ? (
+                    <LetraSinAcordes seccion={s} />
+                  ) : (
+                    s.lineas.map((l, i) => (
+                      <LineaConAcordes key={i} texto={l.texto} acordes={l.acordes} semitonos={semitonos} tonalidad={version.tonalidad} />
+                    ))
+                  )}
                 </div>
               ))}
             </div>

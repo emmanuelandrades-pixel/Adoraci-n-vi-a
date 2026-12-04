@@ -235,19 +235,19 @@
           "numero": 4,
           "lineas": [
             {
-              "texto": "Toda mi vida Él gobierna / x4",
+              "texto": "////Toda mi vida Él gobierna////",
               "acordes": [
                 {
                   "acorde": "C#m",
-                  "pos": 1
-                },
-                {
-                  "acorde": "B",
                   "pos": 5
                 },
                 {
+                  "acorde": "B",
+                  "pos": 9
+                },
+                {
                   "acorde": "A",
-                  "pos": 7
+                  "pos": 11
                 }
               ]
             }

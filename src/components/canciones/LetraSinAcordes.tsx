@@ -3,12 +3,15 @@
 import { Music } from "lucide-react";
 import { Seccion } from "@/types/cancion";
 import { cn } from "@/lib/utils";
+import { esLineaDeLetra } from "@/lib/repeticiones";
 
 // Vista solo letra, para quienes cantan: sin acordes, sin las líneas que solo
 // tenían acordes y con letra proporcional, que se lee mejor.
 export function LetraSinAcordes({ seccion }: { seccion: Seccion }) {
-  const lineas = seccion.lineas.filter((l) => l.texto.trim() !== "" || l.acordes.length === 0);
-  if (!lineas.some((l) => l.texto.trim() !== "")) {
+  // Fuera las líneas que solo tenían acordes (o solo las barras de repetición
+  // de una progresión, "//      //").
+  const lineas = seccion.lineas.filter((l) => esLineaDeLetra(l.texto) || (l.texto.trim() === "" && l.acordes.length === 0));
+  if (!lineas.some((l) => esLineaDeLetra(l.texto))) {
     return <p className="italic text-white/35" style={{ fontSize: "0.8em" }}>Solo música</p>;
   }
   return (

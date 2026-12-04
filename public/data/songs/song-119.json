@@ -327,19 +327,19 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "x2",
+              "texto": "//       //",
               "acordes": [
                 {
                   "acorde": "Em",
-                  "pos": 0
+                  "pos": 2
                 },
                 {
                   "acorde": "D",
-                  "pos": 3
+                  "pos": 5
                 },
                 {
                   "acorde": "C",
-                  "pos": 5
+                  "pos": 7
                 }
               ]
             }

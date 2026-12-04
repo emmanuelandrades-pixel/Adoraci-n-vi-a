@@ -226,35 +226,35 @@
           "numero": 1,
           "lineas": [
             {
-              "texto": "x2",
+              "texto": "//                   //",
               "acordes": [
                 {
                   "acorde": "A",
-                  "pos": 0
-                },
-                {
-                  "acorde": "B",
                   "pos": 2
                 },
                 {
-                  "acorde": "G#7",
+                  "acorde": "B",
                   "pos": 4
                 },
                 {
+                  "acorde": "G#7",
+                  "pos": 6
+                },
+                {
                   "acorde": "C#m",
-                  "pos": 8
+                  "pos": 10
                 },
                 {
                   "acorde": "B",
-                  "pos": 12
-                },
-                {
-                  "acorde": "A",
                   "pos": 14
                 },
                 {
-                  "acorde": "G#",
+                  "acorde": "A",
                   "pos": 16
+                },
+                {
+                  "acorde": "G#",
+                  "pos": 18
                 }
               ]
             }

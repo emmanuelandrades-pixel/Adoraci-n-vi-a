@@ -25,23 +25,23 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "x2",
+              "texto": "//              //",
               "acordes": [
                 {
                   "acorde": "C#m",
-                  "pos": 0
+                  "pos": 2
                 },
                 {
                   "acorde": "E",
-                  "pos": 4
-                },
-                {
-                  "acorde": "F#m",
                   "pos": 6
                 },
                 {
+                  "acorde": "F#m",
+                  "pos": 8
+                },
+                {
                   "acorde": "G#m",
-                  "pos": 10
+                  "pos": 12
                 }
               ]
             }
@@ -314,23 +314,23 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "x2",
+              "texto": "//              //",
               "acordes": [
                 {
                   "acorde": "C#m",
-                  "pos": 0
+                  "pos": 2
                 },
                 {
                   "acorde": "E",
-                  "pos": 4
-                },
-                {
-                  "acorde": "F#m",
                   "pos": 6
                 },
                 {
+                  "acorde": "F#m",
+                  "pos": 8
+                },
+                {
                   "acorde": "G#m",
-                  "pos": 10
+                  "pos": 12
                 }
               ]
             }

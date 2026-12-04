@@ -356,11 +356,11 @@
               ]
             },
             {
-              "texto": "Al estar en tu presencia / X3",
+              "texto": "///Al estar en tu presencia///",
               "acordes": [
                 {
                   "acorde": "G",
-                  "pos": 1
+                  "pos": 4
                 }
               ]
             }

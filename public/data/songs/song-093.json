@@ -340,23 +340,23 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "X4",
+              "texto": "////           ////",
               "acordes": [
                 {
                   "acorde": "G#m",
-                  "pos": 0
-                },
-                {
-                  "acorde": "E",
                   "pos": 4
                 },
                 {
+                  "acorde": "E",
+                  "pos": 8
+                },
+                {
                   "acorde": "F#",
-                  "pos": 6
+                  "pos": 10
                 },
                 {
                   "acorde": "B",
-                  "pos": 9
+                  "pos": 13
                 }
               ]
             }

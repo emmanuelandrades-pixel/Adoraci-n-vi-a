@@ -25,27 +25,27 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "x4",
+              "texto": "////             ////",
               "acordes": [
                 {
                   "acorde": "Em",
-                  "pos": 0
+                  "pos": 4
                 },
                 {
                   "acorde": "D",
-                  "pos": 3
+                  "pos": 7
                 },
                 {
                   "acorde": "G/B",
-                  "pos": 5
-                },
-                {
-                  "acorde": "C",
                   "pos": 9
                 },
                 {
+                  "acorde": "C",
+                  "pos": 13
+                },
+                {
                   "acorde": "G",
-                  "pos": 11
+                  "pos": 15
                 }
               ]
             }
@@ -239,27 +239,27 @@
           "numero": 1,
           "lineas": [
             {
-              "texto": "x2",
+              "texto": "//             //",
               "acordes": [
                 {
                   "acorde": "Em",
-                  "pos": 0
+                  "pos": 2
                 },
                 {
                   "acorde": "D",
-                  "pos": 3
-                },
-                {
-                  "acorde": "G/B",
                   "pos": 5
                 },
                 {
+                  "acorde": "G/B",
+                  "pos": 7
+                },
+                {
                   "acorde": "C",
-                  "pos": 9
+                  "pos": 11
                 },
                 {
                   "acorde": "G",
-                  "pos": 11
+                  "pos": 13
                 }
               ]
             }
@@ -398,27 +398,27 @@
           "numero": 2,
           "lineas": [
             {
-              "texto": "x4",
+              "texto": "////            ////",
               "acordes": [
                 {
                   "acorde": "Em",
-                  "pos": 0
+                  "pos": 4
                 },
                 {
                   "acorde": "D",
-                  "pos": 3
+                  "pos": 7
                 },
                 {
                   "acorde": "Bm",
-                  "pos": 5
+                  "pos": 9
                 },
                 {
                   "acorde": "C",
-                  "pos": 8
+                  "pos": 12
                 },
                 {
                   "acorde": "G",
-                  "pos": 10
+                  "pos": 14
                 }
               ]
             },

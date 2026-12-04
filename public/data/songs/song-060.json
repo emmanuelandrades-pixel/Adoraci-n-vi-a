@@ -260,39 +260,39 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "x2",
+              "texto": "//                          //",
               "acordes": [
                 {
                   "acorde": "G/B",
-                  "pos": 0
+                  "pos": 2
                 },
                 {
                   "acorde": "C",
-                  "pos": 4
-                },
-                {
-                  "acorde": "G/B",
                   "pos": 6
                 },
                 {
-                  "acorde": "C",
-                  "pos": 10
+                  "acorde": "G/B",
+                  "pos": 8
                 },
                 {
-                  "acorde": "D/F#",
+                  "acorde": "C",
                   "pos": 12
                 },
                 {
-                  "acorde": "G",
-                  "pos": 17
+                  "acorde": "D/F#",
+                  "pos": 14
                 },
                 {
-                  "acorde": "D/F#",
+                  "acorde": "G",
                   "pos": 19
                 },
                 {
+                  "acorde": "D/F#",
+                  "pos": 21
+                },
+                {
                   "acorde": "G",
-                  "pos": 24
+                  "pos": 26
                 }
               ]
             }

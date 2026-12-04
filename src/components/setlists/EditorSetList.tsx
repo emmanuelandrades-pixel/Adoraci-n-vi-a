@@ -11,6 +11,8 @@ import { ArrowLeft, Save, Plus, Trash2, GripVertical, ChevronUp, ChevronDown, Us
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BotonDescargarPDF } from "@/components/pdf/BotonDescargarPDF";
+import { EquipoEventoEditor } from "./EquipoEventoEditor";
+import { equipoDelSetList } from "@/lib/equipoEvento";
 
 function segundosAMinutos(s: number): string {
   const m = Math.floor(s / 60);
@@ -35,7 +37,7 @@ function ModalParticipaciones({ cancionSL, cancion, integrantes, onGuardar, onCe
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-card border border-border rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b border-border">
-          <h3 className="font-semibold text-foreground">Participaciones</h3>
+          <h3 className="font-semibold text-foreground">Intérprete y notas</h3>
           <p className="text-sm text-muted-foreground mt-0.5">{cancion?.titulo ?? cancionSL.cancion_id}</p>
         </div>
 
@@ -54,7 +56,7 @@ function ModalParticipaciones({ cancionSL, cancion, integrantes, onGuardar, onCe
 
           {/* Vocalista principal */}
           <div>
-            <label className="text-xs font-medium text-muted-foreground block mb-1.5">Vocalista Principal</label>
+            <label className="text-xs font-medium text-muted-foreground block mb-1.5">Intérprete (voz principal)</label>
             <select
               value={datos.participaciones.vocalista_principal}
               onChange={(e) => setDatos({
@@ -91,38 +93,9 @@ function ModalParticipaciones({ cancionSL, cancion, integrantes, onGuardar, onCe
             </div>
           </div>
 
-          {/* Instrumentistas */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground block mb-1.5">Instrumentistas</label>
-            <div className="space-y-2">
-              {[
-                { key: "guitarra",   label: "🎸 Guitarra" },
-                { key: "bajo",       label: "🎸 Bajo" },
-                { key: "bateria",    label: "🥁 Batería" },
-                { key: "teclado",    label: "🎹 Teclado" },
-                { key: "sonido",     label: "🎚️ Sonido" },
-                { key: "multimedia", label: "🎬 Multimedia" },
-              ].map(({ key, label }) => (
-                <div key={key} className="flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground w-28 flex-shrink-0">{label}</span>
-                  <select
-                    value={datos.participaciones.instrumentistas[key] ?? ""}
-                    onChange={(e) => setDatos({
-                      ...datos,
-                      participaciones: {
-                        ...datos.participaciones,
-                        instrumentistas: { ...datos.participaciones.instrumentistas, [key]: e.target.value || undefined }
-                      }
-                    })}
-                    className="flex-1 px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg text-foreground focus:outline-none"
-                  >
-                    <option value="">Sin asignar</option>
-                    {nombres.map((n) => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </div>
-              ))}
-            </div>
-          </div>
+          <p className="text-xs text-muted-foreground bg-secondary/60 rounded-lg px-3 py-2">
+            Los músicos, el sonido y la multimedia se eligen una sola vez en <strong>Equipo del evento</strong>.
+          </p>
 
           {/* Notas */}
           <div>
@@ -193,6 +166,7 @@ export function EditorSetList({ id }: Props) {
     const duracion = setlist.canciones.reduce((acc, c) => acc + c.duracion_segundos, 0);
     const actualizado = {
       ...setlist,
+      equipo: equipoDelSetList(setlist),
       duracion_total_segundos: duracion,
       metadata: { ...setlist.metadata, modificado: new Date().toISOString() },
     };
@@ -248,17 +222,6 @@ export function EditorSetList({ id }: Props) {
     c.titulo.toLowerCase().includes(buscador.toLowerCase()) ||
     c.artista.toLowerCase().includes(buscador.toLowerCase())
   ).slice(0, 8);
-
-  const exportarJSON = () => {
-    if (!setlist) return;
-    const blob = new Blob([JSON.stringify(setlist, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${setlist.nombre.replace(/\s+/g, "-")}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   if (cargando || !setlist) {
     return <div className="h-64 flex items-center justify-center text-muted-foreground animate-pulse">Cargando...</div>;
@@ -326,7 +289,7 @@ export function EditorSetList({ id }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <Link
               href={`/en-vivo/${setlist.id}`}
               onClick={handleGuardar}
@@ -337,13 +300,7 @@ export function EditorSetList({ id }: Props) {
               En vivo
             </Link>
             <BotonDescargarPDF setlist={setlist} />
-            <button
-              onClick={exportarJSON}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-muted-foreground hover:text-foreground text-sm transition-colors"
-              title="Exportar JSON"
-            >
-              JSON
-            </button>
+            <BotonDescargarPDF setlist={setlist} soloLetra />
             <button
               onClick={handleGuardar}
               className={cn(
@@ -365,6 +322,12 @@ export function EditorSetList({ id }: Props) {
           <span>⏱ {segundosAMinutos(duracionTotal)} total</span>
         </div>
       </div>
+
+      <EquipoEventoEditor
+        equipo={equipoDelSetList(setlist)}
+        integrantes={integrantes}
+        onChange={(equipo) => setSetlist({ ...setlist, equipo })}
+      />
 
       {/* Lista de canciones */}
       <div className="space-y-2">
@@ -399,7 +362,7 @@ export function EditorSetList({ id }: Props) {
                   <button
                     onClick={() => setModalCancion(csl)}
                     className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-                    title="Participaciones"
+                    title="Intérprete y notas"
                   >
                     <Users className="w-4 h-4" />
                   </button>

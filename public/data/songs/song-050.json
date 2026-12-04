@@ -25,19 +25,19 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "x2",
+              "texto": "//           //",
               "acordes": [
                 {
                   "acorde": "D",
-                  "pos": 0
-                },
-                {
-                  "acorde": "Em7",
                   "pos": 2
                 },
                 {
+                  "acorde": "Em7",
+                  "pos": 4
+                },
+                {
                   "acorde": "A/C#",
-                  "pos": 6
+                  "pos": 8
                 }
               ]
             }
@@ -173,19 +173,19 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "x2",
+              "texto": "//         //",
               "acordes": [
                 {
                   "acorde": "A",
-                  "pos": 0
-                },
-                {
-                  "acorde": "Bm7",
                   "pos": 2
                 },
                 {
+                  "acorde": "Bm7",
+                  "pos": 4
+                },
+                {
                   "acorde": "G2",
-                  "pos": 6
+                  "pos": 8
                 }
               ]
             }
@@ -321,19 +321,19 @@
           "numero": null,
           "lineas": [
             {
-              "texto": "Gran Yo Soy (x4)",
+              "texto": "////Gran Yo Soy////",
               "acordes": [
                 {
                   "acorde": "A",
-                  "pos": 0
+                  "pos": 4
                 },
                 {
                   "acorde": "Bm7",
-                  "pos": 2
+                  "pos": 6
                 },
                 {
                   "acorde": "G2",
-                  "pos": 6
+                  "pos": 10
                 }
               ]
             }

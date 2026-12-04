@@ -1,5 +1,6 @@
 import { AcordePosicionado, Cancion, Linea, Seccion, TipoSeccion, Version } from "@/types/cancion";
 import { transponerAcorde } from "@/lib/utils/transposicion";
+import { aplicarRepeticiones, extraerRepeticion } from "@/lib/repeticiones";
 
 // ChordPro: el acorde va entre corchetes justo antes de la sílaba donde cae,
 // p. ej. "Tu [G]nombre po[D/F#]dría". Es el formato estándar que usan OnSong,
@@ -133,11 +134,27 @@ function esLineaDeAcordes(fila: string): boolean {
   return t.some(esAcorde) && t.every((x) => esAcorde(x) || RE_RUIDO.test(x));
 }
 
-// Encabezados como "Coro:", "[CORO]", "VERSO 1", "Pre-coro (x2)".
-function encabezado(fila: string): { tipo: TipoSeccion; numero: number | null } | null {
-  const m = fila.trim().match(/^\[?\s*([^[\]:{}]+?)\s*\]?\s*:?\s*(?:\(.*\))?$/);
+// Separa la marca de repetición de una etiqueta: "Coro (x2):" → "Coro", 2.
+function etiquetaYVeces(etiqueta: string): { etiqueta: string; veces: number } {
+  const limpia = etiqueta.trim().replace(/\s*:\s*$/, "");
+  const rep = extraerRepeticion(limpia);
+  return rep ? { etiqueta: rep.texto, veces: rep.veces } : { etiqueta: limpia, veces: 0 };
+}
+
+// Encabezados como "Coro:", "[CORO]", "VERSO 1", "Pre-coro (x2)", "Coro x2:".
+function encabezado(fila: string): { tipo: TipoSeccion; numero: number | null; veces: number } | null {
+  const { etiqueta, veces } = etiquetaYVeces(fila);
+  const m = etiqueta.match(/^\[?\s*([^[\]:{}]+?)\s*\]?\s*:?\s*(?:\(.*\))?$/);
   if (!m || esAcorde(m[1].trim())) return null;
-  return tipoDesdeEtiqueta(m[1]);
+  const t = tipoDesdeEtiqueta(m[1]);
+  return t ? { ...t, veces } : null;
+}
+
+// Progresión sin letra; un "x2" al final queda como texto para que
+// aplicarRepeticiones la rodee con barras.
+function lineaSoloAcordes(fila: string): Linea {
+  const rep = extraerRepeticion(fila);
+  return { texto: rep ? `x${rep.veces}` : "", acordes: acordesDeColumnas(fila) };
 }
 
 function acordesDeColumnas(fila: string): AcordePosicionado[] {
@@ -155,9 +172,12 @@ export function chordProACancion(fuente: string): CancionChordPro {
   const res: CancionChordPro = { titulo: "", artista: "", autor: "", tonalidad: "", bpm: 0, compas: "4/4", secciones: [] };
   let actual: Seccion | null = null;
   let implicita = false;
-  const nueva = (tipo: TipoSeccion, numero: number | null): Seccion => {
+  // Secciones marcadas para repetirse completas ("Coro (x2)").
+  const vecesSeccion = new Map<Seccion, number>();
+  const nueva = (tipo: TipoSeccion, numero: number | null, veces = 0): Seccion => {
     const s: Seccion = { id: `s${String(res.secciones.length + 1).padStart(3, "0")}`, tipo, numero, lineas: [] };
     res.secciones.push(s);
+    if (veces >= 2) vecesSeccion.set(s, veces);
     implicita = false;
     return s;
   };
@@ -174,10 +194,11 @@ export function chordProACancion(fuente: string): CancionChordPro {
       const inicio = clave.match(/^(?:start_of_|so)(\w+)$/);
       if (inicio) {
         const entorno = { c: "chorus", v: "verse", b: "bridge" }[inicio[1]] ?? inicio[1];
-        const desdeEtiqueta = valor ? tipoDesdeEtiqueta(valor) : null;
+        const { etiqueta, veces } = etiquetaYVeces(valor);
+        const desdeEtiqueta = etiqueta ? tipoDesdeEtiqueta(etiqueta) : null;
         actual = desdeEtiqueta
-          ? nueva(desdeEtiqueta.tipo, desdeEtiqueta.numero)
-          : nueva(ENTORNO_A_TIPO[entorno] ?? tipoDesdeEtiqueta(entorno)?.tipo ?? "verso", null);
+          ? nueva(desdeEtiqueta.tipo, desdeEtiqueta.numero, veces)
+          : nueva(ENTORNO_A_TIPO[entorno] ?? tipoDesdeEtiqueta(entorno)?.tipo ?? "verso", null, veces);
       } else if (/^(?:end_of_\w+|eo[cvb])$/.test(clave)) {
         actual = null;
       } else if (clave === "title" || clave === "t") res.titulo = valor;
@@ -203,16 +224,17 @@ export function chordProACancion(fuente: string): CancionChordPro {
 
     const enc = encabezado(fila);
     if (enc) {
-      actual = nueva(enc.tipo, enc.numero);
+      actual = nueva(enc.tipo, enc.numero, enc.veces);
       continue;
     }
 
     // "INTRO: E  B  C#m  A" — encabezado y acordes en la misma línea.
     const encEnLinea = fila.match(/^\s*\[?([^[\]:{}]+?)\]?\s*:\s*(.+)$/);
-    if (encEnLinea && tipoDesdeEtiqueta(encEnLinea[1]) && esLineaDeAcordes(encEnLinea[2])) {
-      const t = tipoDesdeEtiqueta(encEnLinea[1])!;
-      actual = nueva(t.tipo, t.numero);
-      actual.lineas.push({ texto: "", acordes: acordesDeColumnas(encEnLinea[2]) });
+    const etqEnLinea = encEnLinea ? etiquetaYVeces(encEnLinea[1]) : null;
+    if (encEnLinea && etqEnLinea && tipoDesdeEtiqueta(etqEnLinea.etiqueta) && esLineaDeAcordes(encEnLinea[2])) {
+      const t = tipoDesdeEtiqueta(etqEnLinea.etiqueta)!;
+      actual = nueva(t.tipo, t.numero, etqEnLinea.veces);
+      actual.lineas.push(lineaSoloAcordes(encEnLinea[2]));
       continue;
     }
 
@@ -226,11 +248,13 @@ export function chordProACancion(fuente: string): CancionChordPro {
       const sig = filas[i + 1];
       const sigEsLetra = sig !== undefined && sig.trim() !== "" && !sig.includes("[") && !sig.trim().startsWith("{")
         && !esLineaDeAcordes(sig) && !encabezado(sig);
+      const rep = extraerRepeticion(fila);
       if (sigEsLetra) {
-        actual.lineas.push({ texto: sig, acordes });
+        // "G  D  x2" sobre la letra: se repite esa línea.
+        actual.lineas.push({ texto: rep ? `${sig} x${rep.veces}` : sig, acordes });
         i++;
       } else {
-        actual.lineas.push({ texto: "", acordes });
+        actual.lineas.push(lineaSoloAcordes(fila));
       }
       continue;
     }
@@ -244,7 +268,9 @@ export function chordProACancion(fuente: string): CancionChordPro {
       s.lineas.pop();
     }
   }
-  res.secciones = res.secciones.filter((s) => s.lineas.length > 0);
+  res.secciones = res.secciones
+    .filter((s) => s.lineas.length > 0)
+    .map((s) => aplicarRepeticiones(s, vecesSeccion.get(s) ?? 0));
   res.secciones.forEach((s, i) => { s.id = `s${String(i + 1).padStart(3, "0")}`; });
   return res;
 }

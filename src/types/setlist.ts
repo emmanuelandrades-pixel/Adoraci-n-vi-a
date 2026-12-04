@@ -1,6 +1,8 @@
 export interface Participaciones {
+  /** Intérprete: quien canta la canción. */
   vocalista_principal: string;
   coristas: string[];
+  /** Obsoleto: los músicos ahora se eligen una vez por evento (SetList.equipo). */
   instrumentistas: {
     guitarra?: string;
     bajo?: string;
@@ -32,6 +34,14 @@ export interface EventoDetalles {
   lugar: string;
 }
 
+/** Equipo del evento: se elige una sola vez para todo el set list. */
+export interface EquipoEvento {
+  /** Músicos por instrumento (clave de INSTRUMENTOS_EVENTO → nombres). */
+  musicos: Record<string, string[]>;
+  sonido: string[];
+  multimedia: string[];
+}
+
 export interface SetList {
   id: string;
   nombre: string;
@@ -44,4 +54,6 @@ export interface SetList {
   };
   duracion_total_segundos: number;
   canciones: CancionSetList[];
+  /** Ausente en set lists antiguos: se deduce de las participaciones por canción. */
+  equipo?: EquipoEvento;
 }

@@ -6,6 +6,8 @@ import { SetList, CancionSetList } from "@/types/setlist";
 import { Cancion, Version, Seccion } from "@/types/cancion";
 import { transponerAcorde, calcularSemitonos } from "@/lib/utils/transposicion";
 import { dividirLineaEnBloques } from "@/lib/utils/disposicionAcordes";
+import { equipoDelSetList, filasEquipo } from "@/lib/equipoEvento";
+import { esLineaDeLetra } from "@/lib/repeticiones";
 
 // Path absoluto al logo para react-pdf (funciona tanto en servidor como cliente via blob URL)
 const LOGO_PATH =
@@ -106,6 +108,16 @@ const s = StyleSheet.create({
   lineaTexto: {
     fontFamily: "Courier", fontSize: FS.letra, color: "#111111", lineHeight: 1.35,
   },
+  // Solo letra: fuente proporcional, se lee mejor sin acordes.
+  lineaLetra: { fontFamily: "Helvetica", fontSize: 14, color: "#111111", lineHeight: 1.4 },
+
+  // ── Equipo en la portada ──────────────────────────────────────────────────
+  equipoWrap: { flexDirection: "row", gap: 24, marginTop: 22 },
+  equipoColumna: { flex: 1 },
+  equipoTitulo: { fontFamily: "Helvetica-Bold", fontSize: 9, color: "#9CA3AF", letterSpacing: 1.2, marginBottom: 6 },
+  equipoFila: { flexDirection: "row", marginBottom: 4 },
+  equipoRol: { fontSize: 11, color: "#9CA3AF", width: 70 },
+  equipoNombres: { fontSize: 11, color: "#1F2430", flex: 1 },
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -129,9 +141,21 @@ function formatearDuracion(seg: number): string {
 const ANCHO_CARACTER = FS.letra * 0.6;
 const ESCALA_ACORDE = FS.acordes / FS.letra;
 
-// Estima cuántas líneas de Courier ocupa una sección (acordes + texto)
-function pesoSeccion(sec: Seccion): number {
+// Estima cuántas líneas ocupa una sección (acordes + texto, o solo la letra)
+function pesoSeccion(sec: Seccion, soloLetra = false): number {
+  if (soloLetra) return lineasDeLetra(sec).length + 2;
   return sec.lineas.reduce((acc, l) => acc + (l.acordes.length > 0 ? 2 : 1), 0) + 2; // +2 etiqueta+margen
+}
+
+// Letra sin acordes: sin las líneas que solo tenían acordes (o solo barras
+// de repetición) ni líneas en blanco al inicio o al final.
+function lineasDeLetra(sec: Seccion): string[] {
+  const lineas = sec.lineas
+    .filter((l) => esLineaDeLetra(l.texto) || (l.texto.trim() === "" && l.acordes.length === 0))
+    .map((l) => l.texto.trim());
+  while (lineas.length && lineas[0] === "") lineas.shift();
+  while (lineas.length && lineas[lineas.length - 1] === "") lineas.pop();
+  return lineas;
 }
 
 // Una sección más alta que esto se deja continuar en la página siguiente;
@@ -142,8 +166,8 @@ const PESO_MAX_SECCION_SIN_CORTE = 24;
 const PESO_MAX_DOS_COLUMNAS = 64;
 
 // Divide las secciones en dos columnas equilibradas por peso
-function dividirEnColumnas(secciones: Seccion[]): [Seccion[], Seccion[]] {
-  const pesos = secciones.map(pesoSeccion);
+function dividirEnColumnas(secciones: Seccion[], soloLetra = false): [Seccion[], Seccion[]] {
+  const pesos = secciones.map((sec) => pesoSeccion(sec, soloLetra));
   const total = pesos.reduce((a, b) => a + b, 0);
   if (total > PESO_MAX_DOS_COLUMNAS) return [secciones, []];
   let acum = 0;
@@ -199,25 +223,30 @@ function LineaPDF({
 // ── Componente sección ───────────────────────────────────────────────────────
 
 function SeccionPDF({
-  seccion, semitonos, tonalidad,
+  seccion, semitonos, tonalidad, soloLetra,
 }: {
-  seccion: Seccion; semitonos: number; tonalidad: string;
+  seccion: Seccion; semitonos: number; tonalidad: string; soloLetra: boolean;
 }) {
   const etiqueta = ETIQUETAS_SECCION[seccion.tipo] ?? seccion.tipo.toUpperCase();
   const label = seccion.numero ? `${etiqueta} ${seccion.numero}` : etiqueta;
   return (
-    <View style={s.seccionWrap} wrap={pesoSeccion(seccion) > PESO_MAX_SECCION_SIN_CORTE}>
+    <View style={s.seccionWrap} wrap={pesoSeccion(seccion, soloLetra) > PESO_MAX_SECCION_SIN_CORTE}>
       <Text style={s.seccionLabel}>{label}</Text>
-      {seccion.lineas.map((linea, i) => (
-        <LineaPDF key={i} linea={linea} semitonos={semitonos} tonalidad={tonalidad} />
-      ))}
+      {soloLetra
+        ? lineasDeLetra(seccion).map((texto, i) =>
+            texto === ""
+              ? <View key={i} style={{ height: 8 }} />
+              : <Text key={i} style={s.lineaLetra}>{texto}</Text>)
+        : seccion.lineas.map((linea, i) => (
+            <LineaPDF key={i} linea={linea} semitonos={semitonos} tonalidad={tonalidad} />
+          ))}
     </View>
   );
 }
 
 // ── Página de canción ────────────────────────────────────────────────────────
 
-function PaginaCancion({ csl, cancion }: { csl: CancionSetList; cancion: Cancion }) {
+function PaginaCancion({ csl, cancion, soloLetra }: { csl: CancionSetList; cancion: Cancion; soloLetra: boolean }) {
   const version: Version =
     cancion.versions.find((v) => v.id === csl.version_id) ??
     cancion.versions.find((v) => v.es_original) ??
@@ -226,12 +255,9 @@ function PaginaCancion({ csl, cancion }: { csl: CancionSetList; cancion: Cancion
   const semitonos = calcularSemitonos(version.tonalidad, csl.tonalidad_evento);
   const { participaciones, notas } = csl;
 
-  const instrumentistasTexto = Object.entries(participaciones.instrumentistas)
-    .filter(([, n]) => n)
-    .map(([inst, n]) => `${inst}: ${n}`)
-    .join(" · ");
-
-  const [col1, col2] = dividirEnColumnas(version.secciones);
+  // Sin acordes, las secciones solo instrumentales no aportan nada.
+  const secciones = soloLetra ? version.secciones.filter((sec) => lineasDeLetra(sec).length > 0) : version.secciones;
+  const [col1, col2] = dividirEnColumnas(secciones, soloLetra);
   const hayCol2 = col2.length > 0;
 
   return (
@@ -247,11 +273,11 @@ function PaginaCancion({ csl, cancion }: { csl: CancionSetList; cancion: Cancion
       </View>
 
       {/* Participaciones */}
-      {(participaciones.vocalista_principal || participaciones.coristas.length > 0 || instrumentistasTexto) && (
+      {(participaciones.vocalista_principal || participaciones.coristas.length > 0) && (
         <View style={s.participacionesWrap}>
           {participaciones.vocalista_principal && (
             <Text style={s.participacionItem}>
-              <Text style={s.participacionLabel}>Voz  </Text>
+              <Text style={s.participacionLabel}>Intérprete  </Text>
               {participaciones.vocalista_principal}
             </Text>
           )}
@@ -260,9 +286,6 @@ function PaginaCancion({ csl, cancion }: { csl: CancionSetList; cancion: Cancion
               <Text style={s.participacionLabel}>Coristas  </Text>
               {participaciones.coristas.join(", ")}
             </Text>
-          )}
-          {instrumentistasTexto && (
-            <Text style={s.participacionItem}>{instrumentistasTexto}</Text>
           )}
         </View>
       )}
@@ -281,79 +304,16 @@ function PaginaCancion({ csl, cancion }: { csl: CancionSetList; cancion: Cancion
       <View style={s.columnasWrap}>
         <View style={s.columna}>
           {col1.map((sec) => (
-            <SeccionPDF key={sec.id} seccion={sec} semitonos={semitonos} tonalidad={version.tonalidad} />
+            <SeccionPDF key={sec.id} seccion={sec} semitonos={semitonos} tonalidad={version.tonalidad} soloLetra={soloLetra} />
           ))}
         </View>
         {hayCol2 && (
           <View style={s.columna}>
             {col2.map((sec) => (
-              <SeccionPDF key={sec.id} seccion={sec} semitonos={semitonos} tonalidad={version.tonalidad} />
+              <SeccionPDF key={sec.id} seccion={sec} semitonos={semitonos} tonalidad={version.tonalidad} soloLetra={soloLetra} />
             ))}
           </View>
         )}
-      </View>
-    </Page>
-  );
-}
-
-// ── Página de portada ─────────────────────────────────────────────────────────
-
-function PaginaPortada({ setlist }: { setlist: SetList }) {
-  const { evento_detalles, canciones, duracion_total_segundos } = setlist;
-  return (
-    <Page size="LETTER" style={s.page}>
-      <View style={{ flex: 1, justifyContent: "center" }}>
-        <Text style={s.ministerioNombre}>Adoración Viña Casa de Amor · Talca</Text>
-        <Text style={s.eventoNombre}>{setlist.nombre}</Text>
-        <View style={s.portadaMeta}>
-          {evento_detalles.fecha && (
-            <Text style={s.portadaMetaItem}>
-              <Text style={s.portadaMetaLabel}>Fecha  </Text>
-              {formatearFecha(evento_detalles.fecha)}
-            </Text>
-          )}
-          {evento_detalles.hora && (
-            <Text style={s.portadaMetaItem}>
-              <Text style={s.portadaMetaLabel}>Hora  </Text>
-              {evento_detalles.hora}
-            </Text>
-          )}
-          {evento_detalles.lugar && (
-            <Text style={s.portadaMetaItem}>
-              <Text style={s.portadaMetaLabel}>Lugar  </Text>
-              {evento_detalles.lugar}
-            </Text>
-          )}
-          <Text style={s.portadaMetaItem}>
-            <Text style={s.portadaMetaLabel}>Canciones  </Text>
-            {canciones.length}
-          </Text>
-          {duracion_total_segundos > 0 && (
-            <Text style={s.portadaMetaItem}>
-              <Text style={s.portadaMetaLabel}>Duración aprox.  </Text>
-              {formatearDuracion(duracion_total_segundos)}
-            </Text>
-          )}
-        </View>
-        <View style={s.separadorPortada} />
-
-        {/* Índice */}
-        <View style={{ marginTop: 20 }}>
-          {canciones.map((c) => (
-            <View key={c.cancion_id} style={{ flexDirection: "row", marginBottom: 4 }}>
-              <Text style={{ fontFamily: "Courier", fontSize: 8, color: "#9CA3AF", width: 24 }}>
-                {String(c.orden).padStart(2, "0")}
-              </Text>
-              <Text style={{ fontSize: FS.meta, color: "#374151", flex: 1 }}>
-                {/* título se resuelve en el documento raíz */}
-                {c.cancion_id}
-              </Text>
-              <Text style={{ fontFamily: "Courier-Bold", fontSize: 8, color: "#3B82F6" }}>
-                {c.tonalidad_evento}
-              </Text>
-            </View>
-          ))}
-        </View>
       </View>
     </Page>
   );
@@ -364,27 +324,24 @@ function PaginaPortada({ setlist }: { setlist: SetList }) {
 interface Props {
   setlist: SetList;
   canciones: Cancion[];
+  /** Sin acordes: solo la letra. */
+  soloLetra?: boolean;
 }
 
-export function SetListDocument({ setlist, canciones }: Props) {
+export function SetListDocument({ setlist, canciones, soloLetra = false }: Props) {
   const cancionMap = new Map(canciones.map((c) => [c.id, c]));
 
   const items = setlist.canciones
     .map((csl) => ({ csl, cancion: cancionMap.get(csl.cancion_id) }))
     .filter((x): x is { csl: CancionSetList; cancion: Cancion } => !!x.cancion);
 
-  // Portada con títulos reales
-  const setlistConTitulos = {
-    ...setlist,
-    canciones: setlist.canciones.map((csl) => ({
-      ...csl,
-      _titulo: cancionMap.get(csl.cancion_id)?.titulo ?? csl.cancion_id,
-    })),
-  };
+  const equipo = filasEquipo(equipoDelSetList(setlist));
+  const musicos = equipo.filter((f) => f.grupo === "musicos");
+  const tecnica = equipo.filter((f) => f.grupo === "tecnica");
 
   return (
     <Document
-      title={setlist.nombre}
+      title={soloLetra ? `${setlist.nombre} (letras)` : setlist.nombre}
       author="Adoración Viña Casa de Amor"
       creator="Set List App"
     >
@@ -432,28 +389,61 @@ export function SetListDocument({ setlist, canciones }: Props) {
           </View>
           <View style={s.separadorPortada} />
 
-          {/* Índice con títulos reales */}
-          <View style={{ marginTop: 28 }}>
+          {/* Índice: canción, intérprete y tono */}
+          <View style={{ marginTop: 24 }}>
             {items.map(({ csl, cancion }) => (
-              <View key={csl.cancion_id} style={{ flexDirection: "row", marginBottom: 12, alignItems: "center" }}>
-                <Text style={{ fontFamily: "Courier", fontSize: 13, color: "#9CA3AF", width: 34 }}>
+              <View key={`${csl.orden}-${csl.cancion_id}`} style={{ flexDirection: "row", marginBottom: 9, alignItems: "flex-end" }} wrap={false}>
+                <Text style={{ fontFamily: "Courier", fontSize: 12, color: "#9CA3AF", width: 30 }}>
                   {String(csl.orden).padStart(2, "0")}
                 </Text>
-                <Text style={{ fontSize: 18, color: "#111111", flex: 1 }}>
-                  {cancion.titulo}
-                </Text>
-                <Text style={{ fontFamily: "Courier-Bold", fontSize: 15, color: "#3B82F6" }}>
+                <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end" }}>
+                  <Text style={{ fontSize: 16, color: "#111111", marginRight: 10 }}>{cancion.titulo}</Text>
+                  {csl.participaciones.vocalista_principal ? (
+                    <Text style={{ fontSize: 11, color: "#6B7280", paddingBottom: 1.5 }}>
+                      Intérprete: {csl.participaciones.vocalista_principal}
+                    </Text>
+                  ) : null}
+                </View>
+                <Text style={{ fontFamily: "Courier-Bold", fontSize: 14, color: "#3B82F6", marginLeft: 10 }}>
                   {csl.tonalidad_evento}
                 </Text>
               </View>
             ))}
           </View>
+
+          {/* Equipo del evento */}
+          {equipo.length > 0 && (
+            <View style={s.equipoWrap} wrap={false}>
+              {musicos.length > 0 && (
+                <View style={s.equipoColumna}>
+                  <Text style={s.equipoTitulo}>MÚSICOS</Text>
+                  {musicos.map((f) => (
+                    <View key={f.etiqueta} style={s.equipoFila}>
+                      <Text style={s.equipoRol}>{f.etiqueta}</Text>
+                      <Text style={s.equipoNombres}>{f.nombres.join(", ")}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+              {tecnica.length > 0 && (
+                <View style={s.equipoColumna}>
+                  <Text style={s.equipoTitulo}>SONIDO Y MULTIMEDIA</Text>
+                  {tecnica.map((f) => (
+                    <View key={f.etiqueta} style={s.equipoFila}>
+                      <Text style={s.equipoRol}>{f.etiqueta}</Text>
+                      <Text style={s.equipoNombres}>{f.nombres.join(", ")}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
         </View>
       </Page>
 
       {/* Una página por canción */}
       {items.map(({ csl, cancion }) => (
-        <PaginaCancion key={csl.cancion_id} csl={csl} cancion={cancion} />
+        <PaginaCancion key={`${csl.orden}-${csl.cancion_id}`} csl={csl} cancion={cancion} soloLetra={soloLetra} />
       ))}
     </Document>
   );
